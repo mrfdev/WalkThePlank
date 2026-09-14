@@ -7,7 +7,9 @@ project_dir="$(cd "$script_dir/.." && pwd -P)"
 invocation_dir="$PWD"
 release_properties="$project_dir/gradle.properties"
 
-default_java="/Library/Java/JavaVirtualMachines/jdk-25.0.4.jdk/Contents/Home/bin/java"
+default_java_home="/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home"
+export JAVA_HOME="${JAVA_HOME:-$default_java_home}"
+export PATH="$JAVA_HOME/bin:$PATH"
 default_paper="$project_dir/servers/Paper-26.2/Paper-26.2.jar"
 default_placeholderapi="$project_dir/servers/Paper-26.2/plugins/PlaceholderAPI-2.12.3.jar"
 runtime_root="$project_dir/build/controlled-scenarios"
@@ -17,7 +19,7 @@ profile_dir="$project_dir/src/scenarioHarness/profile"
 profile_marker=".walktheplank-disposable-profile"
 profile_nonce="runner-$(date +%Y%m%d%H%M%S)-$$"
 
-java_bin="${JAVA_BIN:-$default_java}"
+java_bin="${JAVA_BIN:-$JAVA_HOME/bin/java}"
 paper_jar="$default_paper"
 paper_was_set=false
 placeholderapi_jar="$default_placeholderapi"
@@ -66,8 +68,10 @@ General options:
   -h, --help                    Show this help.
 
 Environment:
-  JAVA_BIN                      Java executable. Defaults to the exact Java 25 path:
-                                /Library/Java/JavaVirtualMachines/jdk-25.0.4.jdk/Contents/Home/bin/java
+  JAVA_HOME                     Build JDK; its bin directory is prepended to PATH. Default:
+                                /Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home
+  JAVA_BIN                      Paper Java 25 or 26 executable. Defaults to JAVA_HOME/bin/java.
+                                Set this to test Java 26 while building with Java 25.
   SCENARIO_FAILPOINT_TIMEOUT    Default failpoint wait in seconds.
 
 Examples:
@@ -278,10 +282,12 @@ if [[ -z "$failpoint_name" || "$placeholderapi_was_set" == true ]]; then
 fi
 
 [[ -x "$java_bin" ]] \
-    || fail "Java $java_target executable not found or not executable: $java_bin"
+    || fail "Java executable not found or not executable: $java_bin"
 java_version="$("$java_bin" -version 2>&1 | sed -n '1p')"
-[[ "$java_version" == *"\"$java_target."* || "$java_version" == *"\"$java_target\""* ]] \
-    || fail "Java $java_target is required; detected: $java_version"
+java_runtime_version="$(printf '%s\n' "$java_version" | sed -nE 's/^[^\"]*\"([^\"]+)\".*/\1/p')"
+java_runtime_feature="${java_runtime_version%%.*}"
+[[ "$java_runtime_feature" == "$java_target" || "$java_runtime_feature" == "26" ]] \
+    || fail "Java $java_target or 26 is required; detected: $java_version"
 
 cleanup() {
     local original_status=$?
@@ -431,6 +437,16 @@ assert_marker() {
     fi
 }
 
+exclude_known_platform_warning() {
+    # Paper build 84 ships OSHI 6.9.0, whose macOS marketing-name table predates 27.0.
+    # Keep this cosmetic warning in the logs and accept it only on the observed host OS.
+    if [[ "$(uname -s)" == Darwin && "$(sw_vers -productVersion)" == 27.0 ]]; then
+        grep -Ev '^\[[0-9]{2}:[0-9]{2}:[0-9]{2} WARN\]: \[oshi\.software\.os\.mac\.MacOperatingSystem\] Unable to parse version 27\.0 to a codename\.$'
+    else
+        cat
+    fi
+}
+
 assert_normal_log() {
     local unexpected_warnings
     refresh_log
@@ -449,12 +465,13 @@ assert_normal_log() {
         grep -E ' WARN\]:' "$server_clean_log" \
             | grep -Ev \
                 'SERVER IS RUNNING IN OFFLINE/INSECURE MODE|server will make no attempt to authenticate usernames|While this makes the game possible to play without internet access|To change this, set "online-mode" to "true"' \
+            | exclude_known_platform_warning \
             || true
     )"
     if [[ -n "$unexpected_warnings" ]]; then
         printf '%s\n' "$unexpected_warnings" >&2
         show_log_tail
-        fail "unexpected WARN lines were found; only the explicit offline-mode warning is allowed"
+        fail "unexpected WARN lines were found outside the documented offline-mode/platform allowances"
     fi
     assert_marker 'WalkThePlank disabled; arena blocks and player state were restored'
 }
@@ -497,6 +514,7 @@ assert_failpoint_log() {
         grep -E ' WARN\]:' "$server_clean_log" \
             | grep -Ev \
                 'SERVER IS RUNNING IN OFFLINE/INSECURE MODE|server will make no attempt to authenticate usernames|While this makes the game possible to play without internet access|To change this, set "online-mode" to "true"|Nag author\(s\): .* usage of System.out/err.print' \
+            | exclude_known_platform_warning \
             || true
     )"
     if [[ -n "$unexpected_warnings" ]]; then
@@ -517,7 +535,7 @@ assert_runtime_identity() {
     local api_channel
 
     refresh_log
-    java_line="$(grep -E "\\[bootstrap\\] Running Java ${java_target}([ .(]|$)" "$server_clean_log" \
+    java_line="$(grep -E "\\[bootstrap\\] Running Java ${java_runtime_feature}([ .(]|$)" "$server_clean_log" \
         | sed -n '1p')"
     paper_identity="$(sed -nE \
         's/.*\[bootstrap\] Loading Paper ([0-9]+\.[0-9]+)-([0-9]+)-.*/\1 \2/p' \
@@ -531,7 +549,9 @@ assert_runtime_identity() {
     read -r api_target_runtime api_build api_channel <<<"$api_identity"
 
     [[ -n "$java_line" ]] \
-        || fail "server log does not prove a Java $java_target runtime"
+        || fail "server log does not prove a Java $java_runtime_feature runtime"
+    [[ "$java_line" == *"$java_runtime_version"* ]] \
+        || fail "server log does not match the selected Java $java_runtime_version runtime"
     [[ "$paper_target_runtime" == "$paper_target" ]] \
         || fail "Paper runtime target $paper_target_runtime does not match $paper_target"
     [[ "$paper_build" =~ ^[0-9]+$ ]] \
@@ -546,7 +566,7 @@ assert_runtime_identity() {
         || fail "Paper runtime build $paper_build is below required build $paper_minimum_build"
     ((api_build >= paper_minimum_build)) \
         || fail "Paper API runtime build $api_build is below required build $paper_minimum_build"
-    note "verified runtime identity: Java $java_target, Paper $paper_target build $paper_build (API build $api_build-$api_channel)"
+    note "verified runtime identity: Java $java_runtime_version, Paper $paper_target build $paper_build (API build $api_build-$api_channel); bytecode target $java_target"
 }
 
 record_sqlite_evidence() {

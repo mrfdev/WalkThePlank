@@ -2,6 +2,18 @@
 
 This changelog records source milestones. A listed feature is not production approval; release evidence and the Paper/live-data acceptance result belong in [checklist-walktheplank.md](checklist-walktheplank.md).
 
+## [2.9.1-031] - 2026-09-15
+
+Expected artifact: `1MB-WalkThePlank-v2.9.1-031-j25-26.2.jar`
+
+### Installed JDK refresh and runtime verification
+
+- Build and default tests use Oracle JDK `25.0.4.1+1-LTS-5` through `JAVA_HOME` and `PATH`. The controlled runner defaults to the installed macOS path and honors `JAVA_HOME` for its nested Gradle build.
+- Added `testJava26` to execute the complete Java 25 bytecode suite on Java 26. The controlled Paper runner also accepts a separate Java 26 executable via `JAVA_BIN` and verifies the selected version in the bootstrap log. The local Java 26 baseline is `26.0.2.1+1-7`.
+- Release verification now checks every plugin class for non-preview Java 25 bytecode. Updated active JDK/documentation drift markers and runtime-policy test inputs while preserving historical test records.
+- Controlled scenarios retain but narrowly classify OSHI 6.9.0's exact missing-macOS-27.0-codename warning on that host OS. Unexpected warnings and plugin errors still fail verification.
+- Paper remains `26.2.build.84-stable`, with API version 26.2 and minimum build 84. Gameplay, persistence schema v4, dependencies, and reward behavior are unchanged. Final clean-build hashes and runtime evidence belong in the annotated candidate tag and operator archive.
+
 ## [2.9.0-030] — 2026-08-23
 
 Expected artifact: `1MB-WalkThePlank-v2.9.0-030-j25-26.2.jar`

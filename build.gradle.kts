@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import java.io.DataInputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Properties
@@ -155,9 +156,20 @@ tasks.processResources {
     }
 }
 
-tasks.test {
+tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.register<Test>("testJava26") {
+    group = "verification"
+    description = "Runs the complete Java 25 bytecode test suite on Java 26."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(26))
+    })
+    shouldRunAfter(tasks.test)
 }
 
 tasks.jar {
@@ -399,6 +411,20 @@ val verifyReleaseJar = tasks.register("verifyReleaseJar") {
 
         JarFile(jarPath.toFile(), true).use { jar ->
             val names = jar.entries().asSequence().map { it.name }.toList()
+            val pluginClasses = names.filter {
+                it.startsWith("com/mrfdev/walktheplank/") && it.endsWith(".class")
+            }
+            check(pluginClasses.isNotEmpty()) { "Release contains no plugin classes" }
+            for (name in pluginClasses) {
+                jar.getInputStream(jar.getJarEntry(name)).use { stream ->
+                    val header = DataInputStream(stream)
+                    check(header.readInt() == 0xCAFEBABE.toInt()) { "Invalid class: $name" }
+                    check(header.readUnsignedShort() == 0) { "Preview bytecode is forbidden: $name" }
+                    check(header.readUnsignedShort() == javaTarget.toInt() + 44) {
+                        "Plugin class must use Java $javaTarget bytecode: $name"
+                    }
+                }
+            }
             check("org/sqlite/JDBC.class" in names) {
                 "Standalone release is missing the SQLite JDBC driver"
             }
@@ -627,8 +653,8 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "# WalkThePlank v$expectedRelease beta and event checklist",
             expectedArtifact,
             "`$expectedApi`",
-            "Oracle Java `25.0.4",
-            "Oracle Java `26.0.2",
+            "Oracle Java `25.0.4.1+1-LTS-5`",
+            "Oracle Java `26.0.2.1+1-7`",
         ),
         "feature-improvements-walktheplank.md" to listOf(
             "source release **v$pluginVersion build $buildNumber**",
@@ -640,11 +666,13 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "Expected artifact: `$expectedArtifact`",
         ),
         "docs/CONTROLLED-SCENARIOS.md" to listOf(
-            "jdk-25.0.4.jdk/Contents/Home/bin/java",
+            "jdk-25.0.4.1.jdk/Contents/Home",
+            "jdk-26.0.2.1.jdk/Contents/Home/bin/java",
             "26.2 build $expectedPaperBuild or newer",
         ),
         "scripts/run-controlled-scenarios.sh" to listOf(
-            "jdk-25.0.4.jdk/Contents/Home/bin/java",
+            "jdk-25.0.4.1.jdk/Contents/Home",
+            "JAVA_HOME",
             "paperApiVersion",
         ),
     )
@@ -673,11 +701,10 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
 
         val scenarioScript = file("scripts/run-controlled-scenarios.sh")
             .readText(Charsets.UTF_8)
-        check("jdk-25.0.2.jdk" !in scenarioScript) {
-            "Controlled-scenario script still contains the retired JDK 25.0.2 path"
-        }
-        check("jdk-26.0.1.jdk" !in scenarioScript) {
-            "Controlled-scenario script still contains the retired JDK 26.0.1 path"
+        for (retiredJdk in listOf("25.0.2", "25.0.4", "26.0.1", "26.0.2")) {
+            check("jdk-$retiredJdk.jdk" !in scenarioScript) {
+                "Controlled-scenario script still contains the retired JDK $retiredJdk path"
+            }
         }
         val checklist = file("checklist-walktheplank.md")
             .readText(Charsets.UTF_8)

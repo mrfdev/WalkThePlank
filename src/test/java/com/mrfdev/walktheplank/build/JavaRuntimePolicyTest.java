@@ -10,7 +10,7 @@ final class JavaRuntimePolicyTest {
     @Test
     void acceptsTheExactTargetRuntime() {
         JavaRuntimePolicy.Verification verification =
-                verify("25.0.4");
+                verify("25.0.4.1+1-LTS-5");
 
         assertTrue(verification.supported());
         assertEquals(JavaRuntimePolicy.Decision.EXACT, verification.decision());
@@ -20,7 +20,7 @@ final class JavaRuntimePolicyTest {
     @Test
     void acceptsAndIdentifiesANewerRuntime() {
         JavaRuntimePolicy.Verification verification =
-                verify("26.0.2");
+                verify("26.0.2.1+1-7");
 
         assertTrue(verification.supported());
         assertEquals(

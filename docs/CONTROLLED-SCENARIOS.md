@@ -15,9 +15,28 @@ The scenario artifacts are intentionally separate from the production plugin:
   artifacts. It fails if a scenario class, command, property, canary, or named failpoint leaks
   into production.
 
-The runner uses Java 25 at
-`/Library/Java/JavaVirtualMachines/jdk-25.0.4.jdk/Contents/Home/bin/java` by default. Override
-that exact executable with `JAVA_BIN` only when another Java 25 installation is intentional.
+The runner defaults `JAVA_HOME` to the installed JDK 25.0.4.1 at
+`/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home` and prepends
+`$JAVA_HOME/bin` to `PATH`, so its nested Gradle build uses that JDK. Set both explicitly
+when invoking Gradle directly:
+
+```bash
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home
+export PATH="$JAVA_HOME/bin:$PATH"
+```
+
+`JAVA_BIN` overrides only the Paper executable. To verify the installed Java 26.0.2.1
+runtime while retaining Java 25 compilation, run the same ordered gate again with:
+
+```bash
+JAVA_BIN=/Library/Java/JavaVirtualMachines/jdk-26.0.2.1.jdk/Contents/Home/bin/java \
+  ./gradlew controlledReleaseScenarios --no-daemon
+```
+
+Both Java 25 and 26 are accepted as server runtimes. The bootstrap log must match the
+selected Java executable's version; `javaTarget=25` still controls compilation. Each run
+replaces its mode's disposable evidence, so archive Java 25 results before repeating on
+Java 26. Historical logs keep the JDK version they actually tested.
 
 ## Automated two-start scenario
 
@@ -69,7 +88,7 @@ The runner also requires the local `sqlite3` CLI. Every clean phase records a re
 `quick_check=ok`; `foreign_keys` is recorded rather than required to be enabled because that
 setting belongs to the short-lived read-only inspection connection, not the plugin's runtime
 connection. It reads the Java/Paper/API/minimum-build release target from `gradle.properties`,
-then parses the bootstrap log to require Java 25 and both the Paper runtime and stable API
+then parses the bootstrap log to require the selected Java 25 or 26 runtime and both the Paper runtime and stable API
 identity at 26.2 build 84 or newer.
 
 The automated sequence proves:
@@ -90,8 +109,12 @@ The automated sequence proves:
 
 Paper plugin class loaders are not treated as reloadable after a plugin-manager disable. The
 suite deliberately uses disable as the final target action in each JVM and proves enable with a
-fresh JVM. The only accepted warnings are the four standard lines caused by the disposable
-profile's explicit `online-mode=false`.
+fresh JVM. Accepted warnings are the four standard lines caused by the disposable profile's
+explicit `online-mode=false`, plus the exact OSHI `MacOperatingSystem` message
+`Unable to parse version 27.0 to a codename.` only when the host is macOS 27.0.
+Paper build 84 bundles OSHI 6.9.0, whose [codename lookup](https://github.com/oshi/oshi/blob/oshi-parent-6.9.0/oshi-core/src/main/java/oshi/software/os/mac/MacOperatingSystem.java)
+returns no marketing name for this newer OS. The warning stays in the evidence logs; different
+OS versions, logger names, messages, and all plugin warnings still fail the gate.
 
 Use `--skip-build` only to rerun artifacts already produced by a successful
 `verifyProductionScenarioIsolation` task:
@@ -109,7 +132,7 @@ or different exit code is not accepted as a hard-kill pass.
 
 The bridge writes synchronous ARMED and REACHED records directly to the process stderr file
 descriptor before halting, bypassing Paper's asynchronous redirected logger. The
-crash-phase allowlist accepts only those exact raw records and the explicit offline-mode warning
+crash-phase allowlist accepts only those exact raw records and the documented offline-mode/platform warnings
 (plus Paper's legacy stderr nag if a runtime wraps the descriptor). Any other warning, error,
 exception, or harness failure rejects the scenario. Recovery uses the stricter normal-start
 allowlist.
