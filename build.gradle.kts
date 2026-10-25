@@ -19,6 +19,8 @@ val javaTarget = providers.gradleProperty("javaTarget").get()
 val paperTarget = providers.gradleProperty("paperTarget").get()
 val paperApiVersion = providers.gradleProperty("paperApiVersion").get()
 val paperMinimumBuild = providers.gradleProperty("paperMinimumBuild").get()
+val paperChannel = providers.gradleProperty("paperChannel").get()
+val paperServerSha256 = providers.gradleProperty("paperServerSha256").get()
 val placeholderApiVersion = providers.gradleProperty("placeholderApiVersion").get()
 val sqliteJdbcVersion = providers.gradleProperty("sqliteJdbcVersion").get()
 val junitVersion = providers.gradleProperty("junitVersion").get()
@@ -39,7 +41,7 @@ require(buildNumber.matches(Regex("\\d{3}"))) {
     "buildNumber must contain exactly three digits (for example 001)"
 }
 require(javaTarget == "25") { "This release line must compile for Java 25" }
-require(paperTarget == "26.2") { "This release line must target Paper 26.2" }
+require(paperTarget == "26.3") { "This release line must target Paper 26.3" }
 require(paperApiVersion.matches(
     Regex("${Regex.escape(paperTarget)}\\.build\\.\\d+-stable"),
 )) {
@@ -52,6 +54,10 @@ require(paperMinimumBuild == paperApiVersion
     .substringAfter(".build.")
     .substringBefore('-')) {
     "paperMinimumBuild must match the exact stable compile API for this release"
+}
+require(paperChannel == "STABLE") { "Development and compatibility tests require STABLE Paper" }
+require(paperServerSha256.matches(Regex("[0-9a-f]{64}"))) {
+    "paperServerSha256 must pin the reviewed official Paper server download"
 }
 
 version = pluginVersion
@@ -387,6 +393,13 @@ val scenarioArtifacts = tasks.register("scenarioArtifacts") {
     dependsOn(scenarioHarnessJar, instrumentScenarioJar)
 }
 
+val prepareTestRuntime = tasks.register<Exec>("prepareTestRuntime") {
+    group = "verification"
+    description = "Downloads and verifies the pinned stable Paper and PlaceholderAPI test JARs."
+    workingDir(rootDir)
+    commandLine("python3", "scripts/prepare-test-runtime.py")
+}
+
 val testJavaToolchain = tasks.register<Exec>("testJavaToolchain") {
     group = "verification"
     description = "Tests installed Oracle JDK selection and override guards."
@@ -396,11 +409,20 @@ val testJavaToolchain = tasks.register<Exec>("testJavaToolchain") {
         "-p", "test_java_toolchain.py", "-v")
 }
 
+val testRuntimePins = tasks.register<Exec>("testRuntimePins") {
+    group = "verification"
+    description = "Tests fail-closed stable-channel, version and checksum validation."
+    workingDir(rootDir)
+    environment("PYTHONDONTWRITEBYTECODE", "1")
+    commandLine("python3", "-m", "unittest", "discover", "-s", "scripts/tests",
+        "-p", "test_runtime_pins.py", "-v")
+}
+
 val controlledScenarios = tasks.register<Exec>("controlledScenarios") {
     group = "verification"
     description =
-        "Runs the disposable two-start Paper 26.2 lifecycle and PlaceholderAPI scenario."
-    dependsOn("verifyProductionScenarioIsolation")
+        "Runs the disposable two-start Paper $paperTarget lifecycle and PlaceholderAPI scenario."
+    dependsOn("verifyProductionScenarioIsolation", prepareTestRuntime)
     workingDir(rootDir)
     commandLine(
         "./scripts/run-controlled-scenarios.sh",
@@ -413,7 +435,7 @@ val controlledRuntimeCommitFailpoint =
     group = "verification"
     description =
         "Runs the disposable config runtime-commit hard-kill and recovery scenario."
-    dependsOn("verifyProductionScenarioIsolation")
+    dependsOn("verifyProductionScenarioIsolation", prepareTestRuntime)
     workingDir(rootDir)
     commandLine(
         "./scripts/run-controlled-scenarios.sh",
@@ -467,6 +489,7 @@ tasks.register("releaseInfo") {
         logger.lifecycle("Java target: $javaTarget")
         logger.lifecycle("Paper target: $paperTarget build $paperMinimumBuild or newer")
         logger.lifecycle("Paper API: $paperApiVersion")
+        logger.lifecycle("Paper test channel: $paperChannel; server SHA-256: $paperServerSha256")
         logger.lifecycle("Source: $sourceCommit${if (sourceDirty) "-dirty" else "-clean"}")
     }
 }
@@ -721,11 +744,12 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "Current source release: **v$pluginVersion, build $buildNumber**",
             expectedArtifact,
             "Paper **$paperTarget build $expectedPaperBuild stable or newer**",
+            "exact API `$expectedApi`",
             "Java **$javaTarget** bytecode and minimum runtime",
             "successful live-data start must report the stopped pre-start score count",
         ),
         "checklist-walktheplank.md" to listOf(
-            "# WalkThePlank v$expectedRelease beta and event checklist",
+            "# WalkThePlank v$expectedRelease compatibility and event checklist",
             expectedArtifact,
             "`$expectedApi`",
             "Dynamically selected installed Oracle JDK 25",
@@ -743,15 +767,22 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
         "docs/CONTROLLED-SCENARIOS.md" to listOf(
             "/usr/libexec/java_home -F -v 25",
             "/usr/libexec/java_home -F -v 27",
-            "26.2 build $expectedPaperBuild or newer",
+            "$paperTarget build $expectedPaperBuild",
         ),
         "scripts/run-controlled-scenarios.sh" to listOf(
             "java-toolchain.sh",
             "ONE_MB_TEST_JAVA_HOME",
             "paperApiVersion",
+            "paperServerSha256",
+            "paperChannel",
+        ),
+        ".github/workflows/build.yml" to listOf(
+            "controlledReleaseScenarios",
+            "Paper $paperTarget STABLE",
         ),
     )
     inputs.files(requiredMarkers.keys.map(::file))
+    inputs.file("gradle.lockfile")
     inputs.properties(
         mapOf(
             "pluginVersion" to pluginVersion,
@@ -760,6 +791,8 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "paperTarget" to paperTarget,
             "paperApiVersion" to paperApiVersion,
             "paperMinimumBuild" to paperMinimumBuild,
+            "paperChannel" to paperChannel,
+            "paperServerSha256" to paperServerSha256,
             "releaseJarName" to releaseJarName,
         ),
     )
@@ -774,6 +807,17 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             }
         }
 
+        val scenarioScript = file("scripts/run-controlled-scenarios.sh")
+            .readText(Charsets.UTF_8)
+        check("Paper-26.2" !in scenarioScript) {
+            "Controlled scenarios still reference the retired Paper test profile"
+        }
+        val lockedPaper = file("gradle.lockfile").readLines()
+            .filter { it.startsWith("io.papermc.paper:paper-api:") }
+        check(lockedPaper.size == 1 && lockedPaper.single()
+            .startsWith("io.papermc.paper:paper-api:$paperApiVersion=")) {
+            "Dependency lock does not match the exact stable compile API"
+        }
         for (path in listOf("gradlew", "scripts/java-toolchain.sh", "scripts/run-controlled-scenarios.sh")) {
             check(!Regex("jdk-\\d+\\.\\d+[^\\s]*[.]jdk").containsMatchIn(file(path).readText())) {
                 "$path must discover installed JDKs without hardcoded patch folders"
@@ -837,6 +881,7 @@ val verifyCompiledBytecode = tasks.register("verifyCompiledBytecode") {
 tasks.check {
     dependsOn(verifyProductionScenarioIsolation)
     dependsOn(verifyReleaseDrift)
+    dependsOn(testRuntimePins)
     dependsOn(testJavaToolchain)
     dependsOn(verifyCompiledBytecode)
 }
@@ -867,13 +912,13 @@ controlledRuntimeCommitFailpoint.configure {
 
 tasks.register("syncTestServer") {
     group = "1MB release"
-    description = "Builds and copies this release to the Paper 26.2 test server, disabling older builds."
+    description = "Builds and copies this release to the Paper $paperTarget test server, disabling older builds."
     dependsOn(freezeCandidate)
     dependsOn(controlledReleaseScenarios)
     doLast {
-        val pluginsDirectory = layout.projectDirectory.dir("servers/Paper-26.2/plugins").asFile.toPath()
+        val pluginsDirectory = layout.projectDirectory.dir("servers/Paper-$paperTarget/plugins").asFile.toPath()
         val disabledDirectory = layout.projectDirectory
-            .dir("servers/Paper-26.2/plugins-disabled/walktheplank")
+            .dir("servers/Paper-$paperTarget/plugins-disabled/walktheplank")
             .asFile
             .toPath()
         Files.createDirectories(pluginsDirectory)

@@ -315,6 +315,15 @@ public final class WalkThePlankScenarioPlugin extends JavaPlugin
             return;
         }
 
+        try {
+            PaperCompatibilityProbe.verify();
+            pass("paper-api-roundtrip", "structure=true container=true components=true foreign-pdc=true");
+        } catch (IOException | RuntimeException exception) {
+            headlessRunning = false;
+            fail("paper-api-roundtrip", failureDetail(exception));
+            return;
+        }
+
         boolean dispatched =
                 getServer().dispatchCommand(getServer().getConsoleSender(), "walk admin reload");
         if (!dispatched) {

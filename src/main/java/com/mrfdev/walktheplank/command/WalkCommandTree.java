@@ -26,7 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.entity.Player;
 
-/** Exact Paper 26.2 Brigadier command grammar. */
+/** Paper lifecycle-registered Brigadier command grammar. */
 final class WalkCommandTree {
     static final List<String> ALIASES =
             List.of("walk", "infinityparkour", "infp");

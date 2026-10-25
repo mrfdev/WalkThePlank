@@ -2,6 +2,20 @@
 
 This changelog records source milestones. A listed feature is not production approval; release evidence and the Paper/live-data acceptance result belong in [checklist-walktheplank.md](checklist-walktheplank.md).
 
+## [2.9.1-032] - 2026-10-25
+
+Expected artifact: `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar`
+
+### Paper 26.3 stable migration
+
+- Pin the compile/test API to published `26.3.build.222-stable`, keep Minecraft at 26.3 and Java bytecode at 25, and set the startup minimum to Paper build 222. Both plugin descriptors expand `api-version: '26.3'` from the canonical target.
+- Refresh dependency locks for Paper, Brigadier 1.3.11, JOML 1.10.9, and Checker Qual 4.2.3. Verify all eight new artifact checksums against official SHA-256 sidecars without relaxing Gradle verification.
+- Add a reproducible test-runtime downloader that requires the exact Fill STABLE record and reviewed Paper/PlaceholderAPI checksums. Local scenarios and CI use isolated generated worlds, the pinned server, and exact bootstrap/API identity assertions. Update the optional staging helper to the 26.3 directory.
+- Extend runtime-floor regression tests to reject older, prerelease, and future Minecraft lines. Add negative tests for unstable/mismatched metadata and corrupt downloads, plus real-server structure/container/component/foreign-PDC round trips in the separate test harness.
+- Correct the new chest fixture to populate its snapshot inventory before `update`, and fail scenario waits immediately when the harness reports a failure. Retain OSHI 6.9.0's cosmetic macOS codename warning in logs while narrowly recognizing the observed macOS 27.0.1 host as well as 27.0.
+- Update current setup, artifact, compatibility, CI and acceptance guidance while preserving historical evidence. Strengthen documentation/lock drift checks. No configuration, permissions, data-directory name, schema-v4 storage, reward semantics, or gameplay rules change.
+- See [migration evidence and remaining manual checks](docs/PAPER-26.3-MIGRATION.md) for exact runtime versions, API review, and performed verification. The source build remains distinct from a committed release-candidate freeze.
+
 ## [2.9.1-031] - 2026-09-15
 
 Expected artifact: `1MB-WalkThePlank-v2.9.1-031-j25-26.2.jar`

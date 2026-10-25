@@ -1,15 +1,15 @@
 # WalkThePlank controlled Paper scenarios
 
 This suite writes destructive test state only beneath `build/controlled-scenarios`. It reads
-the designated Paper and PlaceholderAPI JAR inputs from `servers/` by default, but never
-modifies that server profile, reads or copies `_resources/`, or uses retained player progress,
+the checksum-pinned Paper and PlaceholderAPI JAR inputs from `.gradle/test-runtime/`, but never
+modifies another server profile, reads or copies `_resources/`, or uses retained player progress,
 the live leaderboard database, or another normal server profile.
 
 The scenario artifacts are intentionally separate from the production plugin:
 
 - `build/scenario-artifacts/TEST-ONLY-...-Failpoints.jar` is an instrumented target.
 - `build/scenario-artifacts/TEST-ONLY-...-ScenarioHarness-....jar` is a separate test plugin.
-- `servers/Paper-26.2/plugins/PlaceholderAPI-2.12.3.jar` is the default deployable server
+- `.gradle/test-runtime/PlaceholderAPI-2.12.3.jar` is the default deployable server
   plugin copied into the PlaceholderAPI-present phase.
 - `verifyProductionScenarioIsolation` scans the production JAR and positive-control test
   artifacts. It fails if a scenario class, command, property, canary, or named failpoint leaks
@@ -50,7 +50,10 @@ Other non-macOS invocations without overrides retain their configured Java 25 wo
 
 ## Automated two-start scenario
 
-Run:
+Run `./gradlew prepareTestRuntime` to download the reviewed inputs. The downloader checks the
+exact Fill build record, STABLE channel and SHA-256 pinned in `gradle.properties`; it also verifies
+the deployable PlaceholderAPI release checksum. Gradle scenario tasks prepare these inputs
+automatically. Python 3 and the `sqlite3` CLI are required. Then run:
 
 ```bash
 scripts/run-controlled-scenarios.sh
@@ -60,25 +63,26 @@ scripts/run-controlled-scenarios.sh
 ./gradlew controlledReleaseScenarios
 ```
 
-Pass a different Paper 26.2 JAR either positionally or with `--paper`:
+Pass another copy of the pinned Paper 26.3 build 222 JAR either positionally or with `--paper`:
 
 ```bash
-scripts/run-controlled-scenarios.sh /path/to/Paper-26.2.jar
-scripts/run-controlled-scenarios.sh --paper /path/to/Paper-26.2.jar
+scripts/run-controlled-scenarios.sh /path/to/paper-26.3-222.jar
+scripts/run-controlled-scenarios.sh --paper /path/to/paper-26.3-222.jar
 ```
 
-Pass a different deployable PlaceholderAPI server plugin with:
+Pass another copy of the pinned deployable PlaceholderAPI 2.12.3 server plugin with:
 
 ```bash
 scripts/run-controlled-scenarios.sh \
   --placeholderapi /path/to/PlaceholderAPI.jar
 ```
 
-The runner rejects the small Maven API/development artifact because it lacks PlaceholderAPI's
+The runner checks both input SHA-256 values before starting Paper and rejects altered or unreviewed JARs.
+It also rejects the small Maven API/development artifact because it lacks PlaceholderAPI's
 relocated runtime metrics classes. It validates both `PlaceholderAPIPlugin` and the relocated
 `CustomChart` class before Paper starts.
 
-The default Paper path is `servers/Paper-26.2/Paper-26.2.jar`; it is read as an input and copied
+The default Paper path is `.gradle/test-runtime/paper-26.3-222.jar`; it is read as an input and copied
 into the disposable directory. The default PlaceholderAPI JAR is likewise read only as a plugin
 input; no retained plugin data is copied. The server binds to `127.0.0.1` with `server-port=0`,
 uses a named FIFO for console input, and writes both raw and ANSI-free logs under
@@ -100,30 +104,31 @@ setting belongs to the short-lived read-only inspection connection, not the plug
 connection. It reads the Java/Paper/API/minimum-build release target from `gradle.properties`,
 then parses the bootstrap log to require the selected Oracle Java 27 runtime locally
 and in CI (Java 25 only for an unconfigured non-macOS invocation), and both the Paper
-runtime and stable API identity at 26.2 build 84 or newer.
+runtime and stable API identity at 26.3 build 222 STABLE exactly.
 
 The automated sequence proves:
 
-1. The test-only target and independent harness enable on Paper 26.2.
+1. The test-only target and independent harness enable on Paper 26.3.
 2. PlaceholderAPI is truly absent and its class is not visible to the target.
-3. `/walk admin reload` completes while the target and service API remain available.
-4. A terminal plugin-manager disable removes the API service.
-5. A restart marker is prepared off the main thread with forced file contents, a required atomic
+3. One-block structure and item-byte round trips preserve a chest, a nested shulker box, item amounts, name/lore/glint components, and foreign namespaced PDC on the tile, container item, nested block state, and inner item. This probes the APIs used by recovery; real-player crash recovery remains separate.
+4. `/walk admin reload` completes while the target and service API remain available.
+5. A terminal plugin-manager disable removes the API service.
+6. A restart marker is prepared off the main thread with forced file contents, a required atomic
    rename, and directory fsync where the platform supports it.
-6. The first JVM stops cleanly and releases its ephemeral port.
-7. The same disposable data directory starts a second JVM, proving a fresh plugin enable.
-8. PlaceholderAPI is present and the target expansion is registered on the fresh start.
-9. Reload still succeeds, and the second terminal disable again removes the API service.
-10. The restart marker is consumed by the same target version.
-11. The second JVM stops cleanly, releases its port, passes read-only SQLite quick-check, and
+7. The first JVM stops cleanly and releases its ephemeral port.
+8. The same disposable data directory starts a second JVM, proving a fresh plugin enable.
+9. PlaceholderAPI is present and the target expansion is registered on the fresh start.
+10. Reload still succeeds, and the second terminal disable again removes the API service.
+11. The restart marker is consumed by the same target version.
+12. The second JVM stops cleanly, releases its port, passes read-only SQLite quick-check, and
     has no unexpected WARN, ERROR, harness, linkage, enable, or disable error markers.
 
 Paper plugin class loaders are not treated as reloadable after a plugin-manager disable. The
 suite deliberately uses disable as the final target action in each JVM and proves enable with a
 fresh JVM. Accepted warnings are the four standard lines caused by the disposable profile's
 explicit `online-mode=false`, plus the exact OSHI `MacOperatingSystem` message
-`Unable to parse version 27.0 to a codename.` only when the host is macOS 27.0.
-Paper build 84 bundles OSHI 6.9.0, whose [codename lookup](https://github.com/oshi/oshi/blob/oshi-parent-6.9.0/oshi-core/src/main/java/oshi/software/os/mac/MacOperatingSystem.java)
+`Unable to parse version 27.0 to a codename.` only when the host is macOS 27.0 or 27.0.1.
+Paper 26.3 build 222 still bundles OSHI 6.9.0, whose [codename lookup](https://github.com/oshi/oshi/blob/oshi-parent-6.9.0/oshi-core/src/main/java/oshi/software/os/mac/MacOperatingSystem.java)
 returns no marketing name for this newer OS. The warning stays in the evidence logs; different
 OS versions, logger names, messages, and all plugin warnings still fail the gate.
 

@@ -49,3 +49,17 @@ This repository uses a single-context domain-doc layout. See `docs/agents/domain
 - Record compiler/test evidence, bytecode target, and verification limitations in
   [the Java toolchain build documentation](docs/JAVA-TOOLCHAIN.md). Keep
   [controlled scenario instructions](docs/CONTROLLED-SCENARIOS.md) consistent.
+
+## Paper target updates
+
+- The active target is Paper 26.3 STABLE. Resolve the latest STABLE build from the
+  official Fill version build list when updating, then pin the exact API/server
+  build and verified SHA-256 values. Current reviewed build: 222. Normal builds
+  reuse those pins rather than floating to an unreviewed later build.
+- Use the live Paper documentation index and exact published API sources/Javadocs
+  for compatibility review. Update dependency locks, runtime-floor tests and
+  active documentation together; preserve dated historical evidence.
+- Run the normal clean build and controlled two-start/exit-97 recovery gate with
+  Oracle 25 compilation and Oracle 27 test JVMs. Only the exact OSHI codename
+  notice on the documented macOS versions is allowed; other warnings still fail.
+  Local verification never implies deployment or human gameplay acceptance.

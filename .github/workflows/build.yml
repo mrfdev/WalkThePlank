@@ -55,13 +55,29 @@ jobs:
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
 
-      - name: Run strict build and release verification
+      - name: Install isolated scenario prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3 sqlite3 lsof
+
+      - name: Run strict build and pinned Paper 26.3 STABLE compatibility verification
         env:
           ONE_MB_BUILD_JAVA_HOME: ${{ steps.java25.outputs.path }}
           ONE_MB_TEST_JAVA_HOME: ${{ steps.java27.outputs.path }}
         run: |
           ./gradlew javaToolchainInfo --no-daemon
-          ./gradlew clean freezeCandidate --no-daemon
+          ./gradlew clean freezeCandidate controlledReleaseScenarios --no-daemon
+
+      - name: Preserve compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: paper-26.3-stable-evidence
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            build/reports/tests/
+            build/controlled-scenarios/*/scenario-logs/
 
       - name: Upload standalone candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -226,3 +226,24 @@ tree. Hosted CI, Windows and human gameplay acceptance remain unverified. The
 local commit contains only the JDK setup and review fixes; unrelated working-tree
 changes remain unstaged. No push, deployment or server synchronization is part
 of this commit workflow.
+
+## Active Paper 26.3 build 222 verification on 2026-10-25
+
+The active migration now targets the latest reviewed Paper 26.3 **STABLE build 222**,
+with matching API, runtime floor and SHA-256-pinned server input. The normal command
+`./gradlew clean build controlledReleaseScenarios javaToolchainInfo --no-daemon`
+passed on the installed Oracle 25/27 pair without any temporary runner patch.
+
+All 328 JUnit tests and 34 Python checks passed, and all 418 generated classes
+were Java 25 major 69/minor 0. All four Paper processes used Oracle 27 with exact
+Paper/API build 222. The two-start and forced-exit-97 recovery scenarios passed,
+including metadata round trips, clean shutdown/port release and schema-v4 SQLite
+`quick_check=ok`. The runner permanently accepts only the documented exact OSHI
+notice on macOS 27.0/27.0.1; regression tests prove other warnings remain visible.
+No allowance for outdated Paper releases was added.
+
+See [the current migration record](PAPER-26.3-MIGRATION.md) for the verified build
+identity, API review and remaining human/CI/Windows limitations. Development logs
+are in `build/reports/paper263-build222/`; clean committed-artifact verification
+is recorded separately after the local commit. No push or deployment is part of
+this workflow. Earlier Paper 26.2 and build-175 evidence above remains historical.

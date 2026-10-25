@@ -1,0 +1,222 @@
+# Paper 26.3 stable migration, build 032
+
+The current target is **Paper 26.3 build 222 STABLE**, selected from the official
+Fill build list on 2026-10-25. The compile API, runtime floor and test server are
+pinned to that exact build. The build-175 evidence below is historical.
+
+Historical migration verification was completed on 2026-10-11. The JDK versions and results below describe that run; the current local Oracle 25/27 workflow is documented in [Java toolchain setup and verification](JAVA-TOOLCHAIN.md). The Minecraft target remains **26.3**. The plugin identity stays
+`InfinityParkour`, with the same data directory, configuration, permissions and SQLite schema v4.
+
+## Current stable refresh, 2026-10-25
+
+The official [26.3 build list](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds)
+and [build 222 record](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/222)
+identify **222** as the latest **STABLE** build at this review. Normal builds use
+reviewed fixed coordinates; selecting a later release requires another explicit update.
+
+| Input | Current identity |
+| --- | --- |
+| Paper server | `26.3-222-main@e3ba7b1`; full commit `e3ba7b1dc801e0c385051c34781ab30b226abee3` |
+| Published | `2026-10-24T13:18:21Z` |
+| Server SHA-256 | `f649771a2190214306fb0cfba22c7b2cbac5df6308b1158309593603ed07d488` |
+| API / runtime floor | `26.3.build.222-stable` / Paper 26.3 build 222 |
+| API JAR SHA-256 | `5ce358580a9ea816fe0a0f7629804b657077575eb8d277d931744b7e882705c4` |
+| API module SHA-256 | `20eb480e69bcb603182f53e00924beeac15b3cbdf195e9a6bae22f43de15a60a` |
+| Exact source JAR SHA-256 | `fe4910882ac822f107df3d96f56c6569ac44e97487d54f096fb9b8044e132284` |
+| Exact Javadoc JAR SHA-256 | `517bfa320adef14c830ff92c9f7fb8d22d1d7089a841f429b6d0003c92ba6f50` |
+| Gradle/compiler | Oracle `25.0.5.0.3+1-LTS-2`; Gradle 9.8.0; `--release 25` |
+| Test/Paper JVMs | Oracle `27.0.1.0.3+1-2` |
+
+The API module, JAR, source and Javadoc artifacts matched official SHA-256
+sidecars; all three JARs also matched the module's hashes. Strict Gradle dependency
+verification remains enabled. API transitive versions match the earlier build-175
+migration, so this refresh changes only the exact Paper API lock entry.
+
+The live documentation index, update guidance, roadmap, configuration references
+and exact API were reviewed again. Hosted `/paper/26.3/` Javadocs reported build
+219, and the build-specific hosted URL returned 404, so the checksum-verified
+build-222 source/Javadoc artifacts supplied the exact contracts. `ServerBuildInfo`,
+lifecycle command registration, main-thread scheduling/inventory rules,
+structure serialization and item/PDC round trips remain supported. Strict
+compilation required no production API workaround or warning suppression.
+
+The published changes between builds 175 and 222 include the JDK 27 UnixSystem
+startup fix (193), inventory stack-size validation (205), shutdown fixes (187/209)
+and running-task cancellation state (221). The clean-start, shutdown, reload and
+recovery gates exercise the relevant runtime paths; player-dependent behavior
+still needs the manual acceptance matrix below.
+
+`./gradlew clean build controlledReleaseScenarios javaToolchainInfo --no-daemon`
+passed using the normal runner, without an isolated warning patch:
+
+- **328 JUnit tests across 81 classes**, zero failures/errors/skips, on Oracle 27.
+- **34 Python tests**: 24 JDK-selection/override checks, seven runtime-input checks,
+  and three warning-policy checks that retain plugin warnings/errors and changed notices.
+- All **418 generated classes** at Java 25 major 69/minor 0, with strict compiler,
+  dependency, archive, documentation/lock drift, isolation and reproducibility checks.
+- Two-start PlaceholderAPI absence/presence, structure/container/component/foreign-PDC
+  preservation, reload, terminal disable, durable restart marker and clean shutdown.
+- Exactly one ARMED/REACHED pair, exit **97**, then clean startup/shutdown after
+  `config.after_runtime_commit`. All four processes reported Oracle 27 and exact
+  Paper/API build 222; each port was released and SQLite returned schema 4/`quick_check=ok`.
+
+Build 222's bundled library manifest still identifies OSHI 6.9.0. Only its exact
+missing-macOS-27.0-codename notice is accepted on macOS 27.0 or 27.0.1, and it stays
+in every log. No outdated-Paper warning allowance was added. Generated configuration
+kept piston/permanent-block/end-portal exploits and tripwire bypasses disabled,
+with no oversized-component sanitizer exclusions.
+
+Development evidence is under `build/reports/paper263-build222/`. It precedes the
+local source commit; clean committed-artifact evidence is recorded separately after
+that commit. These generated records are removed by a future root `clean`.
+No live/staging server was changed and no GitHub workflow was dispatched.
+
+## Published platform and dependency identities at migration verification
+
+| Input | Exact identity |
+| --- | --- |
+| Paper server | **26.3 build 175, STABLE**, commit `bd9daa8fba19cb288d690c1621ad1749de3e0a78` |
+| Fill publication | `2026-10-11T15:32:14Z` |
+| Server SHA-256 | `ece5afb6d0cdf0c930489618bf92341e33d2ebcd4f21e6d365daff6ed26dafb0` |
+| Compile/test dependency | `io.papermc.paper:paper-api:26.3.build.175-stable` |
+| API JAR SHA-256 | `5696d79a63b4b741e1300f1620b5a76c30b40926a370c73cdbfa33d761f57dd8` |
+| Descriptor API version | `26.3`, expanded into the production and harness `plugin.yml` |
+| Build/default test JDK | Oracle Java `25.0.4.1+1-LTS-5`, macOS aarch64, `--release 25` |
+| Additional test runtime | Oracle Java `26.0.2.1+1-7`, macOS aarch64 |
+| Existing tools/dependencies | Gradle 9.6.1, Shadow 9.5.1, JUnit 6.1.2, SQLite JDBC 3.53.2.0, PlaceholderAPI 2.12.3 |
+| Changed API transitives | Brigadier 1.3.11, JOML 1.10.9, Checker Qual 4.2.3 |
+| Unchanged Adventure baseline | 5.2.0 |
+| Plugin artifact | `build/libs/1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar` |
+
+Discovery began with the live [Paper documentation index](https://docs.papermc.io/llms.txt).
+The [Fill version build list](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds)
+and [exact build record](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/175)
+identified build 175 as the latest published stable build at verification time; build 174 was BETA.
+The coordinate was independently present in [Maven metadata](https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml)
+and the [published module](https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.175-stable/paper-api-26.3.build.175-stable.module).
+That module requires Java 25, consistent with [Paper's Java requirements](https://docs.papermc.io/paper/getting-started/).
+There is no paperweight/dev-bundle or production NMS dependency to migrate.
+
+The [hosted 26.3 Javadocs](https://jd.papermc.io/paper/26.3/) still identified themselves as
+`26.3.build.157-beta` on this date, and the build-specific URL returned 404. Exact API review
+therefore also used the published build-175 [Javadoc artifact](https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.175-stable/paper-api-26.3.build.175-stable-javadoc.jar)
+and [source artifact](https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.175-stable/paper-api-26.3.build.175-stable-sources.jar),
+verified against the module's SHA-256 values. Neither documentation index nor full documentation
+was vendored into the repository.
+
+## Historical compatibility review (build 175)
+
+- The existing `JavaPlugin` command registration through `LifecycleEvents.COMMANDS` remains
+  supported in `onEnable`; aliases and permission requirements are unchanged. See
+  [command registration](https://docs.papermc.io/paper/dev/command-api/basics/registration/).
+- `ServerBuildInfo` still exposes Minecraft ID and optional build number, but no release-channel
+  accessor. Startup continues to require exactly Minecraft 26.3 and build 175 or newer, with an
+  absent build failing closed. Build/test tooling separately requires STABLE metadata and checksums.
+  A future runtime build is not automatically evidence of tested compatibility.
+- Exact inventory click/drag Javadocs still require view changes to be scheduled for the next
+  tick. The existing custom holder, UUID/session identity, permission revalidation and scheduled
+  actions remain in place. Listener priority/cancellation contracts run in the regression suite.
+- [Scheduling](https://docs.papermc.io/paper/dev/scheduler/) and
+  [teleportation](https://docs.papermc.io/paper/dev/entity-teleport/) rules are unchanged: live world,
+  player and inventory work belongs on the primary thread; queued database/journal/export work
+  uses the existing workers, and completions revalidate on the primary thread. No blocking wait
+  on a teleport future was introduced.
+- The [roadmap](https://docs.papermc.io/paper/dev/roadmap/) recommends `ItemStack.of` and public API
+  wrappers. The project compiles under `-Xlint:all -Werror` without new warnings, suppressions,
+  reflection workarounds, or production behavioral changes. Adventure is already 5.2.0; its
+  [5.x migration guidance](https://docs.papermc.io/adventure/migration/adventure-4.x/) did not require
+  another text migration.
+- The harness now probes one-block structure serialization/restoration and nested shulker item
+  byte serialization, preserving amount, display/lore/glint components and foreign namespaced
+  PDC. See [PDC guidance](https://docs.papermc.io/paper/dev/pdc/) and
+  [data components](https://docs.papermc.io/paper/dev/data-component-api/). This does not replace
+  the client-driven recovery and inventory-abuse matrix.
+- No LuckPerms integration is configured or linked in this project. Existing reward templates
+  can use `{{playerUuid}}`, supplied from the authoritative run/player UUID; names remain display
+  metadata, including dot-prefixed Bedrock identities. No online identity lookup or name-based
+  LuckPerms fallback was added. External command dispatch acceptance remains distinct from delivery.
+- Generated Paper defaults retained disabled piston/headless-piston duplication, permanent-block
+  breaking, unsafe end-portal teleportation and tripwire-validation bypasses, with an empty
+  oversized-component sanitizer exclusion list. No unsafe setting was enabled for testing.
+
+## Current local verification command
+
+The wrapper now resolves installed Oracle JDK 25 for Gradle/compilation and Oracle
+JDK 27 for automated tests and Paper. Run from the repository without selecting a
+patch-version path:
+
+```bash
+./gradlew javaToolchainInfo
+./gradlew clean build controlledReleaseScenarios --no-daemon
+```
+
+Gradle 9.8.0 supports the Java 27 test launcher. The bytecode target remains 25.
+See [Java toolchain setup and verification](JAVA-TOOLCHAIN.md) for current evidence;
+the original Java 25/26 results below are retained as historical migration evidence.
+
+`prepareTestRuntime` downloads only reviewed JARs into `.gradle/test-runtime`; it never starts
+Paper or touches another server. The scenario tasks run in `build/controlled-scenarios`, bind
+only to loopback on an ephemeral port, create fresh worlds/data, and retain raw/clean logs plus
+SQLite evidence. GitHub CI supplies Oracle 25 for Gradle/compilation and Oracle 27 for tests and
+controlled scenarios, then uploads logs. This update does not dispatch CI.
+
+## Historical verification results, 2026-10-11
+
+- Java 25 and Java 26 unit suites: 327 tests across 80 classes each, zero failures/errors/skips.
+- Final `clean build testJava26 releaseInfo` passed with strict compilation, dependency verification,
+  documentation/lock drift checks, Java 25 class-file checks, standalone JAR checks and production
+  scenario-isolation checks. The cleanly rebuilt production and both scenario JARs were byte-identical
+  to the exact artifacts exercised by the runtime tests. This verifies a reproducible dirty-tree
+  development build; it does not claim a clean Git release-candidate freeze.
+- Runtime download validation: seven Python tests cover wrong Minecraft/channel/API, substituted
+  Fill downloads, corrupt downloads/cache, verified cache reuse and symlink rejection.
+- Newly resolved dependency artifacts: all eight matched official SHA-256 sidecars.
+- Paper two-start scenarios passed on **both Java 25 and Java 26**: plugin/API registration,
+  PlaceholderAPI absent/present, structure/item metadata preservation, configuration reload,
+  terminal disable/service removal, durable restart marker, fresh-process enable and clean stop.
+- Both Java runtimes passed `config.after_runtime_commit`: the armed process exited **97**, then
+  the same disposable profile recovered and stopped with exit **0**. Every stopped phase retained
+  SQLite schema v4 and `quick_check=ok`, and each ephemeral port was released.
+- The uninstrumented production JAR passed a Java 25 start and Java 26 restart, Doctor's off-thread
+  integrity probe, event enable/reload/status/disable, season creation/persistence, retained-run
+  queries, two-row leaderboard export and clean shutdown. A stopped disposable database was seeded
+  with two synthetic Java/Bedrock-style UUID-owned rows; UUID/name/score tuples were unchanged
+  after restart. No real player joined, no production database was copied, and no external reward
+  provider was installed in this smoke.
+- The initial new chest fixture failed before structure capture because updating its older
+  snapshot overwrote a live inventory edit. It now uses `getSnapshotInventory()` before `update`,
+  with a pre-capture assertion retained. The full round trip then passed on both JVMs; no production
+  recovery change was needed.
+- Paper 175 still includes OSHI 6.9.0. Its known cosmetic `Unable to parse version 27.0 to a codename.`
+  warning was observed on macOS 27.0.1 and confirmed against upstream's major/minor lookup.
+  The exact existing log allowance now includes that observed host patch version. Logs retain it;
+  other warnings, plugin failures and linkage/thread-access errors still fail the controlled gate.
+
+That run recorded runtime logs and the production smoke driver/summary under
+`build/compatibility-evidence/`, with separate `java25`, `java26` and `production-smoke` directories.
+Its clean build reports used `build/reports/tests/test/` and `testJava26/`; subsequent clean builds may replace build-directory evidence, and `testJava26` is now retired.
+The GitHub Actions workflow was updated but was not dispatched to GitHub during this migration.
+
+## Remaining manual acceptance
+
+Use the [full compatibility checklist](../checklist-walktheplank.md) and
+[player-assisted harness](CONTROLLED-SCENARIOS.md), only with disposable worlds and data:
+
+1. Join with Java and Floodgate/Bedrock clients. Rehearse simultaneous admission, queue readiness,
+   sequential landings, 110→111→112 scoring, quit/reconnect, kick/death/world changes and permission
+   revocation. Confirm original server UUIDs own scores and recovery after names change.
+2. Exercise normal/shift/double/hotbar/offhand/drop/creative clicks, drag, close/quit and stale GUI
+   sessions. Use full inventories, nested containers and third-party PDC/component-heavy items;
+   confirm no duplication, extraction or metadata loss through gameplay and recovery.
+3. Install the intended compatible reward providers and optional AutoSell/CMI/Floodgate plugins
+   in isolation. Check missing roots, permission denial, full inventory, dispatch failure and
+   delivery uncertainty. For any operator-supplied LuckPerms user command, use the authoritative
+   UUID token, verify Java/Bedrock/renamed recipients, and verify no retry replays delivered steps.
+4. Run player-driven teleport/block/journal/reward failpoints, missing-world/conflicting-block
+   recovery and plugin-disable cases. A successful API round trip or unit test does not prove
+   packet behavior or live provider delivery. Rehearse an operator-approved disposable data copy
+   and rollback before deployment; this migration does not use production data or services.
+
+The working-tree JAR embeds its source commit and dirty flag. `freezeCandidate`, signed-off human
+acceptance, and a deployment are separate steps; no release commit, tag or production approval
+is implied by these development checks.

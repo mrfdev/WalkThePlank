@@ -18,11 +18,12 @@ class BuildInfoTest {
         try (InputStream stream = BuildInfoTest.class.getResourceAsStream("/build-info.properties")) {
             assertNotNull(stream);
             BuildInfo info = BuildInfo.loadProperties(stream);
-            assertEquals("v2.9.1 build 031", info.releaseLabel());
-            assertEquals("1MB-WalkThePlank-v2.9.1-031-j25-26.2.jar", info.artifactFile());
-            assertEquals("26.2.build.84-stable", info.paperApiVersion());
-            assertEquals(84, info.paperApiBuild());
-            assertEquals(84, info.paperMinimumBuild());
+            assertEquals("v2.9.1 build 032", info.releaseLabel());
+            assertEquals("1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar", info.artifactFile());
+            assertEquals("26.3", info.paperTarget());
+            assertEquals("26.3.build.222-stable", info.paperApiVersion());
+            assertEquals(222, info.paperApiBuild());
+            assertEquals(222, info.paperMinimumBuild());
             assertEquals(40, info.sourceCommit().length());
             String controlledScenarios = Files.readString(
                     Path.of(System.getProperty("user.dir"))

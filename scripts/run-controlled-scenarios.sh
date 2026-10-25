@@ -7,8 +7,6 @@ project_dir="$(cd "$script_dir/.." && pwd -P)"
 invocation_dir="$PWD"
 release_properties="$project_dir/gradle.properties"
 
-default_paper="$project_dir/servers/Paper-26.2/Paper-26.2.jar"
-default_placeholderapi="$project_dir/servers/Paper-26.2/plugins/PlaceholderAPI-2.12.3.jar"
 runtime_root="$project_dir/build/controlled-scenarios"
 runner_lock="$runtime_root/.runner-lock"
 artifact_dir="$project_dir/build/scenario-artifacts"
@@ -17,9 +15,9 @@ profile_marker=".walktheplank-disposable-profile"
 profile_nonce="runner-$(date +%Y%m%d%H%M%S)-$$"
 
 java_bin=""
-paper_jar="$default_paper"
+paper_jar=""
 paper_was_set=false
-placeholderapi_jar="$default_placeholderapi"
+placeholderapi_jar=""
 placeholderapi_was_set=false
 skip_build=false
 player_assisted=false
@@ -58,9 +56,10 @@ Failpoint options:
   --failpoint-timeout SECONDS   Maximum wait for exit 97 (default: 600).
 
 General options:
-  --paper PAPER_JAR             Paper 26.2 server JAR. The positional form also works.
-  --placeholderapi JAR          Deployable PlaceholderAPI server plugin. Defaults to:
-                                servers/Paper-26.2/plugins/PlaceholderAPI-2.12.3.jar
+  --paper PAPER_JAR             Exact pinned Paper 26.3 STABLE JAR (positional form also works).
+  --placeholderapi JAR          Exact pinned deployable PlaceholderAPI server plugin.
+                                Defaults are under .gradle/test-runtime; first run:
+                                ./gradlew prepareTestRuntime
   --skip-build                  Reuse existing build/scenario-artifacts.
   -h, --help                    Show this help.
 
@@ -75,7 +74,7 @@ Environment:
 
 Examples:
   scripts/run-controlled-scenarios.sh
-  scripts/run-controlled-scenarios.sh /path/to/Paper-26.2.jar
+  scripts/run-controlled-scenarios.sh /path/to/paper-26.3-222.jar
   scripts/run-controlled-scenarios.sh --player-assisted
   scripts/run-controlled-scenarios.sh --failpoint config.after_runtime_commit
   scripts/run-controlled-scenarios.sh \
@@ -252,6 +251,10 @@ java_target="$(release_property javaTarget)"
 paper_target="$(release_property paperTarget)"
 paper_api_version="$(release_property paperApiVersion)"
 paper_minimum_build="$(release_property paperMinimumBuild)"
+paper_channel="$(release_property paperChannel)"
+paper_checksum="$(release_property paperServerSha256)"
+placeholderapi_version="$(release_property placeholderApiVersion)"
+placeholderapi_checksum="$(release_property placeholderApiServerSha256)"
 paper_target_pattern="${paper_target//./\\.}"
 if [[ "$paper_api_version" =~ ^${paper_target_pattern}\.build\.([0-9]+)-(alpha|beta|stable)$ ]]; then
     paper_api_build="${BASH_REMATCH[1]}"
@@ -267,6 +270,26 @@ fi
     || fail "paperMinimumBuild must match the exact Paper API build"
 [[ "$paper_api_channel" == "stable" ]] \
     || fail "controlled release scenarios require an exact stable Paper API"
+[[ "$paper_target" == "26.3" && "$paper_channel" == "STABLE" ]] \
+    || fail "controlled release scenarios require Paper 26.3 STABLE"
+
+if [[ "$paper_was_set" == false ]]; then
+    paper_jar="$project_dir/.gradle/test-runtime/paper-$paper_target-$paper_minimum_build.jar"
+fi
+if [[ "$placeholderapi_was_set" == false ]]; then
+    placeholderapi_jar="$project_dir/.gradle/test-runtime/PlaceholderAPI-$placeholderapi_version.jar"
+fi
+
+verify_input_checksum() {
+    python3 - "$1" "$2" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+if hashlib.sha256(path.read_bytes()).hexdigest() != sys.argv[2]:
+    raise SystemExit(f"Test input differs from the reviewed checksum: {path}")
+PY
+}
 
 if [[ "$paper_jar" != /* ]]; then
     if [[ "$paper_was_set" == true ]]; then
@@ -277,6 +300,7 @@ if [[ "$paper_jar" != /* ]]; then
 fi
 [[ -f "$paper_jar" ]] || fail "Paper JAR not found: $paper_jar"
 paper_jar="$(cd "$(dirname "$paper_jar")" && pwd -P)/$(basename "$paper_jar")"
+verify_input_checksum "$paper_jar" "$paper_checksum"
 
 if [[ "$placeholderapi_jar" != /* ]]; then
     if [[ "$placeholderapi_was_set" == true ]]; then
@@ -292,6 +316,7 @@ if [[ -z "$failpoint_name" || "$placeholderapi_was_set" == true ]]; then
         cd "$(dirname "$placeholderapi_jar")" \
             && printf '%s/%s\n' "$PWD" "$(basename "$placeholderapi_jar")"
     )"
+    verify_input_checksum "$placeholderapi_jar" "$placeholderapi_checksum"
 fi
 
 [[ -x "$java_bin" ]] \
@@ -439,6 +464,10 @@ wait_for_marker() {
             note "observed marker: $marker"
             return 0
         fi
+        if [[ -f "$server_clean_log" ]] && grep -Fq 'WTP-SCENARIO FAIL ' "$server_clean_log"; then
+            show_log_tail
+            fail "scenario harness reported a failure while waiting for: $marker"
+        fi
         if [[ -n "$server_pid" ]] && ! process_running "$server_pid"; then
             show_log_tail
             fail "server exited before marker: $marker"
@@ -459,9 +488,13 @@ assert_marker() {
 }
 
 exclude_known_platform_warning() {
-    # Paper build 84 ships OSHI 6.9.0, whose macOS marketing-name table predates 27.0.
+    # Paper 222 still ships OSHI 6.9.0, whose marketing-name table predates macOS 27.
     # Keep this cosmetic warning in the logs and accept it only on the observed host OS.
-    if [[ "$(uname -s)" == Darwin && "$(sw_vers -productVersion)" == 27.0 ]]; then
+    local host_version=""
+    if [[ "$(uname -s)" == Darwin ]]; then
+        host_version="$(sw_vers -productVersion)"
+    fi
+    if [[ "$host_version" == 27.0 || "$host_version" == 27.0.1 ]]; then
         grep -Ev '^\[[0-9]{2}:[0-9]{2}:[0-9]{2} WARN\]: \[oshi\.software\.os\.mac\.MacOperatingSystem\] Unable to parse version 27\.0 to a codename\.$'
     else
         cat
@@ -583,10 +616,10 @@ assert_runtime_identity() {
         || fail "server log does not identify the Paper $paper_target API build"
     [[ "$api_channel" == "$paper_api_channel" ]] \
         || fail "Paper API runtime channel $api_channel does not match $paper_api_channel"
-    ((paper_build >= paper_minimum_build)) \
-        || fail "Paper runtime build $paper_build is below required build $paper_minimum_build"
-    ((api_build >= paper_minimum_build)) \
-        || fail "Paper API runtime build $api_build is below required build $paper_minimum_build"
+    [[ "$paper_build" == "$paper_minimum_build" ]] \
+        || fail "Paper runtime build $paper_build differs from pinned build $paper_minimum_build"
+    [[ "$api_build" == "$paper_minimum_build" ]] \
+        || fail "Paper API runtime build $api_build differs from pinned build $paper_minimum_build"
     note "verified runtime identity: Java $java_runtime_version, Paper $paper_target build $paper_build (API build $api_build-$api_channel); bytecode target $java_target"
 }
 
@@ -712,7 +745,7 @@ start_server() {
             "-Dwalktheplank.scenario.nonce=$profile_nonce" \
             "-Dwalktheplank.scenario.placeholderapi=$papi_expectation" \
             "${extra_properties[@]}" \
-            -jar Paper-26.2.jar \
+            -jar "paper-$paper_target-$paper_minimum_build.jar" \
             --nogui \
             <"$server_fifo" \
             >"$server_raw_log" \
@@ -908,7 +941,7 @@ prepare_server_dir() {
     printf 'schema=1\nnonce=%s\n' "$profile_nonce" \
         >"$server_dir/$profile_marker"
     chmod 600 "$server_dir/$profile_marker"
-    cp "$paper_jar" "$server_dir/Paper-26.2.jar"
+    cp "$paper_jar" "$server_dir/paper-$paper_target-$paper_minimum_build.jar"
     install_plugins "$server_dir" "$papi_expectation"
 }
 
@@ -924,6 +957,7 @@ run_headless_phase() {
     assert_runtime_identity
     discover_server_port
     send_console 'wtpscenario run headless'
+    wait_for_marker 'WTP-SCENARIO PASS paper-api-roundtrip structure=true container=true components=true foreign-pdc=true' 30
     wait_for_marker 'WTP-SCENARIO PASS headless reload=true disable=true service-removed=true' 90
     send_console 'wtpscenario status'
     wait_for_marker 'WTP-SCENARIO INFO status passes=' 30
