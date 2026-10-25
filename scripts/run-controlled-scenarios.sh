@@ -7,9 +7,6 @@ project_dir="$(cd "$script_dir/.." && pwd -P)"
 invocation_dir="$PWD"
 release_properties="$project_dir/gradle.properties"
 
-default_java_home="/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home"
-export JAVA_HOME="${JAVA_HOME:-$default_java_home}"
-export PATH="$JAVA_HOME/bin:$PATH"
 default_paper="$project_dir/servers/Paper-26.2/Paper-26.2.jar"
 default_placeholderapi="$project_dir/servers/Paper-26.2/plugins/PlaceholderAPI-2.12.3.jar"
 runtime_root="$project_dir/build/controlled-scenarios"
@@ -19,7 +16,7 @@ profile_dir="$project_dir/src/scenarioHarness/profile"
 profile_marker=".walktheplank-disposable-profile"
 profile_nonce="runner-$(date +%Y%m%d%H%M%S)-$$"
 
-java_bin="${JAVA_BIN:-$JAVA_HOME/bin/java}"
+java_bin=""
 paper_jar="$default_paper"
 paper_was_set=false
 placeholderapi_jar="$default_placeholderapi"
@@ -68,10 +65,12 @@ General options:
   -h, --help                    Show this help.
 
 Environment:
-  JAVA_HOME                     Build JDK; its bin directory is prepended to PATH. Default:
-                                /Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home
-  JAVA_BIN                      Paper Java 25 or 26 executable. Defaults to JAVA_HOME/bin/java.
-                                Set this to test Java 26 while building with Java 25.
+  ONE_MB_BUILD_JAVA_HOME        Optional installed Oracle JDK 25 home. On macOS, defaults
+                                to /usr/libexec/java_home -F -v 25.
+  ONE_MB_TEST_JAVA_HOME         Optional installed Oracle JDK 27 home. On macOS, defaults
+                                to /usr/libexec/java_home -F -v 27; Paper uses this JDK.
+  JAVA_BIN                      Cannot override the validated Oracle 27 executable locally.
+                                Unconfigured non-macOS invocations may select Java 25.
   SCENARIO_FAILPOINT_TIMEOUT    Default failpoint wait in seconds.
 
 Examples:
@@ -207,6 +206,20 @@ while (($# > 0)); do
     esac
 done
 
+# Resolve again for direct invocation and --skip-build, before any test state is touched.
+# shellcheck source=scripts/java-toolchain.sh
+. "$script_dir/java-toolchain.sh"
+one_mb_resolve_java
+if [[ "${ONE_MB_ORACLE_TOOLCHAIN:-}" == 1 ]]; then
+    java_bin="$ONE_MB_TEST_JAVA_HOME/bin/java"
+    if [[ -n "${JAVA_BIN:-}" && ! "$JAVA_BIN" -ef "$java_bin" ]]; then
+        fail "JAVA_BIN cannot override Oracle JDK 27; select an installed JDK with ONE_MB_TEST_JAVA_HOME"
+    fi
+else
+    java_bin="${JAVA_BIN:-${JAVA_HOME:+$JAVA_HOME/bin/java}}"
+    [[ -n "$java_bin" ]] || fail "set JAVA_HOME for an unconfigured non-macOS invocation"
+fi
+
 if [[ -n "$failpoint_name" && "$player_assisted" == true ]]; then
     fail "--player-assisted and --failpoint are separate modes; use --wait-for-player with a failpoint"
 fi
@@ -283,11 +296,19 @@ fi
 
 [[ -x "$java_bin" ]] \
     || fail "Java executable not found or not executable: $java_bin"
-java_version="$("$java_bin" -version 2>&1 | sed -n '1p')"
-java_runtime_version="$(printf '%s\n' "$java_version" | sed -nE 's/^[^\"]*\"([^\"]+)\".*/\1/p')"
-java_runtime_feature="${java_runtime_version%%.*}"
-[[ "$java_runtime_feature" == "$java_target" || "$java_runtime_feature" == "26" ]] \
-    || fail "Java $java_target or 26 is required; detected: $java_version"
+java_settings="$("$java_bin" -XshowSettings:properties -version 2>&1)"
+java_runtime_version="$(printf '%s\n' "$java_settings" | sed -n 's/^[[:space:]]*java.version = //p')"
+java_runtime_feature="$(printf '%s\n' "$java_settings" | sed -n 's/^[[:space:]]*java.specification.version = //p')"
+java_runtime_vendor="$(printf '%s\n' "$java_settings" | sed -n 's/^[[:space:]]*java.vendor = //p')"
+java_runtime_home="$(printf '%s\n' "$java_settings" | sed -n 's/^[[:space:]]*java.home = //p')"
+if [[ "${ONE_MB_ORACLE_TOOLCHAIN:-}" == 1 ]]; then
+    [[ "$java_runtime_feature" == 27 && "$java_runtime_vendor" == "Oracle Corporation" ]] \
+        || fail "Oracle Java 27 is required; detected: $java_runtime_version ($java_runtime_vendor)"
+else
+    [[ "$java_runtime_feature" == "$java_target" ]] \
+        || fail "unconfigured non-macOS invocations require Java $java_target; detected: $java_runtime_version"
+fi
+note "Paper JVM: $java_bin; home=$java_runtime_home; version=$java_runtime_version; vendor=$java_runtime_vendor"
 
 cleanup() {
     local original_status=$?

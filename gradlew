@@ -88,6 +88,23 @@ APP_BASE_NAME=${0##*/}
 # Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
 APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
 
+# Project policy: resolve installed Oracle JDKs before starting the wrapper JVM.
+. "$APP_HOME/scripts/java-toolchain.sh"
+one_mb_resolve_java
+one_mb_guard_gradle_args "$APP_HOME" "$@"
+if [ "${ONE_MB_GRADLE_PROJECT_DIR_SET:-}" != 1 ]; then
+    set -- "--project-dir=$APP_HOME" "$@"
+fi
+if [ "${ONE_MB_ORACLE_TOOLCHAIN:-}" = 1 ]; then
+    # CLI properties override stale settings. Keep them before any user '--';
+    # protected overrides in user arguments/environment have already been rejected.
+    set -- "-Dorg.gradle.java.home=$ONE_MB_BUILD_JAVA_HOME" \
+        "-Dorg.gradle.java.installations.fromEnv=ONE_MB_BUILD_JAVA_HOME,ONE_MB_TEST_JAVA_HOME" \
+        "-Dorg.gradle.java.installations.paths=" \
+        "-Dorg.gradle.java.installations.auto-detect=false" \
+        "-Dorg.gradle.java.installations.auto-download=false" "$@"
+fi
+
 # Use the maximum available, or set MAX_FD != -1 to use that value.
 MAX_FD=maximum
 

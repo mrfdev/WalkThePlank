@@ -15,28 +15,38 @@ The scenario artifacts are intentionally separate from the production plugin:
   artifacts. It fails if a scenario class, command, property, canary, or named failpoint leaks
   into production.
 
-The runner defaults `JAVA_HOME` to the installed JDK 25.0.4.1 at
-`/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home` and prepends
-`$JAVA_HOME/bin` to `PATH`, so its nested Gradle build uses that JDK. Set both explicitly
-when invoking Gradle directly:
+On this Mac, the runner and `./gradlew` share `scripts/java-toolchain.sh`. Every
+invocation resolves installed JDKs through `/usr/libexec/java_home -F -v 25` and
+`/usr/libexec/java_home -F -v 27`, then validates the actual major versions and
+`Oracle Corporation` vendor. Gradle and every source compilation use Oracle JDK 25
+with `--release 25`; all local test JVMs, including every Paper start and recovery
+restart, use Oracle JDK 27. No patch-version installation path is stored in the
+workflow, and no JDK is downloaded. A missing or mismatched installation fails
+before building or changing disposable test state.
+
+Run the complete ordered gate without setting `JAVA_HOME`, `PATH`, or `JAVA_BIN`:
 
 ```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home
-export PATH="$JAVA_HOME/bin:$PATH"
+./gradlew controlledReleaseScenarios --no-daemon
 ```
 
-`JAVA_BIN` overrides only the Paper executable. To verify the installed Java 26.0.2.1
-runtime while retaining Java 25 compilation, run the same ordered gate again with:
+To deliberately choose another installed Oracle 25/27 pair, set
+`ONE_MB_BUILD_JAVA_HOME` and `ONE_MB_TEST_JAVA_HOME`. Both overrides are validated,
+including when using the runner directly with `--skip-build`. For example, these
+explicit overrides reproduce the default macOS discovery:
 
 ```bash
-JAVA_BIN=/Library/Java/JavaVirtualMachines/jdk-26.0.2.1.jdk/Contents/Home/bin/java \
-  ./gradlew controlledReleaseScenarios --no-daemon
+ONE_MB_BUILD_JAVA_HOME="$(/usr/libexec/java_home -F -v 25)" \
+ONE_MB_TEST_JAVA_HOME="$(/usr/libexec/java_home -F -v 27)" \
+  scripts/run-controlled-scenarios.sh --skip-build
 ```
 
-Both Java 25 and 26 are accepted as server runtimes. The bootstrap log must match the
-selected Java executable's version; `javaTarget=25` still controls compilation. Each run
-replaces its mode's disposable evidence, so archive Java 25 results before repeating on
-Java 26. Historical logs keep the JDK version they actually tested.
+`JAVA_BIN` cannot select a different executable from the validated test JDK.
+The runner prints the Paper executable, actual Java home, version, and vendor;
+each server bootstrap log must match that runtime. Each run replaces its mode's
+disposable evidence. Historical logs retain the JDK version they actually tested.
+GitHub CI supplies Oracle 25/27 homes through the same validated overrides.
+Other non-macOS invocations without overrides retain their configured Java 25 workflow.
 
 ## Automated two-start scenario
 
@@ -88,8 +98,9 @@ The runner also requires the local `sqlite3` CLI. Every clean phase records a re
 `quick_check=ok`; `foreign_keys` is recorded rather than required to be enabled because that
 setting belongs to the short-lived read-only inspection connection, not the plugin's runtime
 connection. It reads the Java/Paper/API/minimum-build release target from `gradle.properties`,
-then parses the bootstrap log to require the selected Java 25 or 26 runtime and both the Paper runtime and stable API
-identity at 26.2 build 84 or newer.
+then parses the bootstrap log to require the selected Oracle Java 27 runtime locally
+and in CI (Java 25 only for an unconfigured non-macOS invocation), and both the Paper
+runtime and stable API identity at 26.2 build 84 or newer.
 
 The automated sequence proves:
 

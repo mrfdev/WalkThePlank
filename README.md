@@ -67,10 +67,10 @@ See [CHANGELOG.md](CHANGELOG.md) for release changes and [feature-improvements-w
 ## Requirements and dependencies
 
 - Paper **26.2 build 84 stable or newer**. `plugin.yml` rejects pre-26.2 servers and startup additionally fails closed when Paper's reported build is below the explicit minimum build 84 or unavailable.
-- Java **25** bytecode and minimum runtime. Compilation and default tests use JDK **25.0.4.1** with `--release 25`; compatibility checks also run on Java **26.0.2.1**, matching the live runtime feature version. The bytecode target stays at 25.
+- Java **25** bytecode and minimum runtime. On this Mac, Gradle and every source compilation use the dynamically selected installed Oracle JDK **25** with `--release 25`; automated tests and disposable Paper JVMs use installed Oracle JDK **27**.
 - PlaceholderAPI is optional. The compile target is **2.12.3**; without it, only placeholders are unavailable.
 - SQLite requires no separate service. SQLite JDBC **3.53.2.0** is shaded into the standalone artifact.
-- The checked-in wrapper uses Gradle **9.6.1**, the build uses Shadow **9.5.1**, and automated tests use JUnit **6.1.2**.
+- The checked-in wrapper uses Gradle **9.8.0**, the build uses Shadow **9.5.1**, and automated tests use JUnit **6.1.2**.
 
 The plugin declares `api-version: 26.2`. It is not intended to load on Paper/Minecraft 1.20.x, 1.21.x, or 26.1.x.
 
@@ -80,14 +80,14 @@ The plugin does not read CMI's database and does not contact an online profile A
 
 ## Standalone JAR and release record
 
-Select the installed build JDK through `JAVA_HOME` and `PATH`, then use the checked-in Gradle wrapper:
+Use the checked-in Gradle wrapper. It discovers and validates the installed Oracle 25/27 pair on each invocation, so no `JAVA_HOME` or `PATH` setup is needed:
 
 ```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home
-export PATH="$JAVA_HOME/bin:$PATH"
-java -version
-./gradlew clean freezeCandidate --no-daemon
+./gradlew javaToolchainInfo
+./gradlew clean build controlledReleaseScenarios --no-daemon
 ```
+
+This command supports the current uncommitted development tree. Use `./gradlew clean freezeCandidate --no-daemon` only when qualifying a committed, clean release candidate. See [Java toolchain setup and verification](docs/JAVA-TOOLCHAIN.md) for the resolved compiler/test evidence and remaining limitations.
 
 The deployable file is:
 
@@ -111,14 +111,16 @@ Historical build-028 through build-030 evidence is recorded below. After the com
 
 The in-game multiplayer, movement, real-client GUI abuse, hard-kill recovery, reward-provider, and rollback portions of the beta checklist still require a human tester before event approval. An RC tag records automated freeze evidence only; it is not production approval.
 
-Keep `JAVA_HOME` on JDK 25 for both test tasks. `testJava26` runs the same compiled Java 25 classes on an installed Java 26 toolchain and writes separate reports under `build/reports/tests/testJava26/`. The controlled runner also accepts `JAVA_BIN` for Java 26; see [controlled scenarios](docs/CONTROLLED-SCENARIOS.md). Gradle discovers `JAVA_HOME` without a machine-specific absolute path in the shared toolchain configuration. CI retains its portable Java 25 toolchain.
+The shared resolver uses `/usr/libexec/java_home -F -v 25` and `-v 27`, checks actual major versions and the `Oracle Corporation` vendor, and fails if either installed JDK is unavailable. `ONE_MB_BUILD_JAVA_HOME` and `ONE_MB_TEST_JAVA_HOME` select a deliberate installed Oracle pair and receive the same checks. JDK detection/downloads are disabled for this local policy. Protected CLI/environment overrides are rejected, stale Gradle properties cannot redirect selection, and daemon JVM criteria files are rejected.
+
+`test` runs all compiled Java 25 test classes on Oracle 27; `testJava27` is an alias and shares `build/reports/tests/test/`. The retired `testJava26` task is no longer part of the workflow. Build-time instrumenters remain on Oracle 25. The [controlled scenarios](docs/CONTROLLED-SCENARIOS.md) use Oracle 27 for every Paper start, including recovery. GitHub CI supplies Oracle 25/27 homes through the same validated overrides. Other non-macOS invocations without overrides retain their configured Java 25 workflow.
 
 Useful build commands:
 
 ```bash
 ./gradlew releaseInfo
 ./gradlew test
-./gradlew testJava26
+./gradlew testJava27
 ./gradlew shadowJar
 ./gradlew verifyReleaseJar
 ./gradlew freezeCandidate
@@ -733,7 +735,7 @@ Set the lower maximum appropriate for the planned reproduction, run `/walk admin
 
 The command never accepts another player target, cannot be invoked from console, and cannot be started after the first scored landing. Its asynchronous preparation intentionally performs only the synthetic platform transitions needed to reach the target, internally moving the tester between them while retaining the normal jump-planning, lease, durability, restoration, and placement pipeline. After the ready message, every additional point again requires a genuine landing and normal movement-integrity validation. The normal run-start event has already fired before a score-zero run is converted into a test, but no public jump or run-completion event is emitted after conversion. A test run remains non-scoring even if testing is disabled or permissions are revoked before it ends.
 
-The historical build-028 suite contained **301 tests across 75 test classes** and finished with zero failures, errors, or skips. It included exact `.Fedecito2579` persistence coverage, a populated schema-v3-to-v4 migration regression, and Java 25/exact-versus-newer-runtime diagnostic coverage in addition to build 026's event-editor, command lifecycle/generation, and earlier gameplay/durability coverage. Its uncommitted development artifact also passed the Java 25.0.4/Java 26.0.2 Paper 84 full-stack smoke. The historical build-029 source suite contained **312 tests** and passed with zero failures, errors, or skips, including the administrative fast-forward policy, non-scoring outcome, configuration, permission, and command-architecture checks. The historical build-030 source suite contained **322 tests across 80 test classes** and passed with zero failures, errors, or skips under refreshed strict dependency verification, adding retained-run release/time argument, bundle validation/privacy/atomicity, permission, configuration-fingerprint, required-audit, and command-architecture coverage. For the current build-031 source, run the complete 322-test suite on both installed JDKs, repeat the controlled and production-JAR smoke on both runtimes, and record the final evidence in the candidate tag and operator archive. Then perform both the retained-run role/export rehearsal and real-player 110→111→112 reproduction below. Earlier real-player testing approved sequential scoring, cleanup, the previous main GUI, and summer appearance; exact clean-artifact preservation, Bedrock-player, event-command, paged/status GUI, and eight-theme sound review still require acceptance.
+The historical build-028 suite contained **301 tests across 75 test classes** and finished with zero failures, errors, or skips. It included exact `.Fedecito2579` persistence coverage, a populated schema-v3-to-v4 migration regression, and Java 25/exact-versus-newer-runtime diagnostic coverage in addition to build 026's event-editor, command lifecycle/generation, and earlier gameplay/durability coverage. Its uncommitted development artifact also passed the Java 25.0.4/Java 26.0.2 Paper 84 full-stack smoke. The historical build-029 source suite contained **312 tests** and passed with zero failures, errors, or skips, including the administrative fast-forward policy, non-scoring outcome, configuration, permission, and command-architecture checks. The historical build-030 source suite contained **322 tests across 80 test classes** and passed with zero failures, errors, or skips under refreshed strict dependency verification, adding retained-run release/time argument, bundle validation/privacy/atomicity, permission, configuration-fingerprint, required-audit, and command-architecture coverage. For the current build-031 source, compile with installed Oracle JDK 25, run the complete test suite and controlled Paper scenarios on installed Oracle JDK 27, repeat the production-JAR smoke on that test runtime, and record the final evidence in the candidate tag and operator archive. Then perform both the retained-run role/export rehearsal and real-player 110→111→112 reproduction below. Earlier real-player testing approved sequential scoring, cleanup, the previous main GUI, and summer appearance; exact clean-artifact preservation, Bedrock-player, event-command, paged/status GUI, and eight-theme sound review still require acceptance.
 
 Build 020 carries forward build 008's isolated destructive-test system. It never instruments the deployable JAR in place. Java 25's Class-File API transforms a separate copy and injects the test bridge only at the reviewed boundaries; a second, independently packaged Paper plugin drives scenarios and emits deterministic `WTP-SCENARIO PASS`, `FAIL`, `INFO`, and `PENDING` records. Build the artifacts and prove both negative and positive controls with:
 

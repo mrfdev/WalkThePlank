@@ -18,10 +18,10 @@ Fill this table from the final clean build. Do not copy values from any prior ca
 | Build timestamp | Not embedded; record externally with the candidate evidence |
 | File size | Record in annotated candidate tag and operator release archive |
 | SHA-256 | Record in annotated candidate tag and operator release archive |
-| Build JDK | Oracle Java `25.0.4.1+1-LTS-5` (aarch64); bytecode target/release 25 |
-| Runtime smoke JDKs | Oracle Java `25.0.4.1+1-LTS-5` and Oracle Java `26.0.2.1+1-7` |
+| Build JDK | Dynamically selected installed Oracle JDK 25; Gradle and compiler use the validated home; bytecode target/release 25 |
+| Test and runtime smoke JDK | Dynamically selected installed Oracle JDK 27; record actual path, version, and vendor |
 | Paper version/build | Require Paper 26.2 build 84 stable or newer; API `26.2.build.84-stable` |
-| Automated test result/count | Historical build-030 baseline: 322 tests across 80 classes; require zero failures, errors, or skips on JDK 25.0.4.1 and JDK 26.0.2.1 against the frozen candidate |
+| Automated test result/count | Historical build-030 baseline: 322 tests across 80 classes; require zero failures, errors, or skips on Oracle JDK 27 against the frozen Java 25 candidate |
 | `verifyReleaseJar` result | Require PASS on two clean builds with byte-identical outputs |
 | Test-server sync result | Require staged SHA-256 to match and only build 031 to be active |
 
@@ -38,7 +38,7 @@ Build 010's persistent live-copy smoke preserved 100 rows, 100 UUIDs, score sum 
 ## 1. Source and release integrity
 
 - [x] Confirm `gradle.properties` says version `2.9.1`, build `031`, Java `25`, Paper `26.2`, minimum build `84`, and exact Paper API `26.2.build.84-stable`.
-- [x] Confirm the wrapper/build dependencies remain Gradle 9.6.1, Shadow 9.5.1, PlaceholderAPI 2.12.3, SQLite JDBC 3.53.2.0, and JUnit 6.1.2 unless a newer version has been deliberately reviewed and recorded.
+- [x] Confirm the wrapper/build dependencies are Gradle 9.8.0, Shadow 9.5.1, PlaceholderAPI 2.12.3, SQLite JDBC 3.53.2.0, and JUnit 6.1.2 unless a newer version has been deliberately reviewed and recorded. Local Oracle 25/27 verification is recorded in [the toolchain evidence](docs/JAVA-TOOLCHAIN.md).
 - [x] Review all 19 newly resolved dependency-metadata artifacts against their published Maven Central SHA-256 or SHA-1 sidecars, record the stronger SHA-256 values in `gradle/verification-metadata.xml`, and pass the refreshed source suite under strict dependency verification.
 - [ ] Repeat strict Gradle dependency verification from a new disposable cache for the frozen candidate; never substitute lenient mode for candidate qualification or accept newly resolved metadata checksums without review.
 - [x] Confirm `plugin.yml` retains Bukkit name `InfinityParkour`, `api-version: 26.2`, and main class `com.mrfdev.walktheplank.WalkThePlankPlugin`.
@@ -46,11 +46,11 @@ Build 010's persistent live-copy smoke preserved 100 rows, 100 UUIDs, score sum 
 - [x] Confirm `plugin.yml` soft-depends on PlaceholderAPI plus the configured live reward-root providers `CMI`, `UltimateFireworks`, and `PyroWelcomesPro`. Confirm `CMILib`, `Vault`, and `PyroLib` are not WalkThePlank dependencies or soft dependencies.
 - [x] Confirm `_resources/` and `servers/` remain ignored and no live/server data is staged for Git.
 - [ ] Record a clean `git status`, require the embedded full commit to match `HEAD`, and record the annotated RC tag.
-- [ ] Set `JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-25.0.4.1.jdk/Contents/Home` and prepend `$JAVA_HOME/bin` to `PATH`, then run `./gradlew clean freezeCandidate --no-daemon`.
+- [ ] Run `./gradlew javaToolchainInfo` and record the dynamically resolved Oracle 25 compiler/Gradle and Oracle 27 test paths, versions, and vendors. Run `./gradlew clean build controlledReleaseScenarios --no-daemon` for development verification, then `./gradlew clean freezeCandidate --no-daemon` only after committing the candidate. Follow [the Java toolchain workflow](docs/JAVA-TOOLCHAIN.md); do not hardcode patch-version paths.
 - [ ] Require zero plugin compiler warnings. The build fails if `-Xlint:all -Werror` finds a warning.
 - [x] Preserve the historical build-028 source result: 301 tests across 75 classes; zero failures, errors, or skips.
 - [x] Preserve the historical build-030 source result: 322 tests across 80 classes with zero failures, errors, or skips under refreshed strict dependency verification.
-- [ ] Repeat all 322 tests under strict dependency verification after the clean-commit freeze, run `./gradlew testJava26 --no-daemon` against the same Java 25 bytecode, and record both frozen-candidate results.
+- [ ] Repeat the complete test suite under strict dependency verification after the clean-commit freeze with `./gradlew test --rerun-tasks --no-daemon`. Require Oracle 27 for every test fork and Java 25 bytecode for plugin/test sources, and record the frozen-candidate result. `testJava27` aliases this same suite.
 - [ ] Run `./gradlew releaseInfo` and require the exact version/build/filename.
 - [ ] Run `./gradlew verifyReleaseJar` and record success.
 - [ ] Confirm the shaded JAR includes `org/sqlite/JDBC.class` and `META-INF/services/java.sql.Driver`.
@@ -67,7 +67,7 @@ The scenario system is release tooling, not a production feature. Never copy eit
 
 ### Artifact and byte-isolation gates
 
-- [ ] Run `./gradlew scenarioArtifacts verifyProductionScenarioIsolation` with Java 25 and require both tasks to pass.
+- [ ] Run `./gradlew scenarioArtifacts verifyProductionScenarioIsolation` and require both tasks to pass using the automatically validated Oracle 25 build/compiler JVM.
 - [ ] Require these two test-only files beneath `build/scenario-artifacts/`:
 
   ```text
@@ -236,7 +236,7 @@ LIMIT 10;
 
 ## 5. Paper startup and dependency matrix
 
-- [ ] Start with Java 25.0.4.1 and Paper 26.2 build 84 stable or newer, then repeat the clean startup/shutdown with Java 26.0.2.1 while keeping Java 25 bytecode.
+- [ ] Start the frozen Java 25 artifact with dynamically selected installed Oracle JDK 27 and Paper 26.2 build 84 stable or newer. Record the actual runtime home, version, and vendor and require clean startup/restart/shutdown.
 - [ ] Require `InfinityParkour v2.9.1-031` to enable once with the stopped pre-smoke score count preserved. The 2026-07-28 maintained-profile baseline is 118 UUID-owned rows; record a new baseline explicitly if the staging data is refreshed.
 - [ ] Attempt startup on Paper 26.2 build 83 and on a 26.1.x runtime in disposable profiles. Require WalkThePlank to refuse enable before opening its data directory, with one bounded target-versus-runtime diagnostic.
 - [ ] Require no WalkThePlank exception, deprecated-method warning, task rejection, linkage error, or unexpected startup/shutdown warning. The JVM's JOML `sun.misc.Unsafe` warning is emitted by Paper's `joml-1.10.8.jar`, not this plugin.

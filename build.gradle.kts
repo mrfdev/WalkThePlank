@@ -125,14 +125,54 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+val oracleToolchain = System.getenv("ONE_MB_ORACLE_TOOLCHAIN") == "1"
+val buildJavaHome = providers.environmentVariable("ONE_MB_BUILD_JAVA_HOME")
+val testJavaHome = providers.environmentVariable("ONE_MB_TEST_JAVA_HOME")
+
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(javaTarget.toInt()))
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
+        if (oracleToolchain) vendor.set(JvmVendorSpec.ORACLE)
+    }
+}
+
+val buildCompiler = javaToolchains.compilerFor(java.toolchain)
+val buildLauncher = javaToolchains.launcherFor(java.toolchain)
+val testLauncher = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(if (oracleToolchain) 27 else 25))
+    if (oracleToolchain) vendor.set(JvmVendorSpec.ORACLE)
+}
+
+if (oracleToolchain) {
+    fun verifyInstallation(metadata: JavaInstallationMetadata, expectedHome: String, major: Int) {
+        check(metadata.languageVersion.asInt() == major && JvmVendorSpec.ORACLE.matches(metadata.vendor) &&
+            metadata.installationPath.asFile.canonicalFile == file(expectedHome).canonicalFile) {
+            "Expected installed Oracle JDK $major at $expectedHome; selected $metadata (${metadata.vendor})"
+        }
+    }
+    verifyInstallation(buildCompiler.get().metadata, buildJavaHome.get(), 25)
+    verifyInstallation(testLauncher.get().metadata, testJavaHome.get(), 27)
 }
 
 tasks.withType<JavaCompile>().configureEach {
+    javaCompiler.set(buildCompiler)
+    javaCompiler.disallowChanges()
     options.encoding = "UTF-8"
     options.release.set(javaTarget.toInt())
+    options.release.disallowChanges()
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    doFirst {
+        check(options.forkOptions.executable == null) {
+            "Compiler executable overrides are forbidden; use the validated Java toolchain."
+        }
+        logger.lifecycle("$path compiler: ${javaCompiler.get().executablePath}; --release ${options.release.get()}")
+    }
+}
+
+tasks.withType<JavaExec>().configureEach {
+    // These processes build/instrument archives; Paper test processes use the runner.
+    javaLauncher.set(buildLauncher)
+    javaLauncher.disallowChanges()
 }
 
 tasks.processResources {
@@ -157,19 +197,45 @@ tasks.processResources {
 }
 
 tasks.withType<Test>().configureEach {
+    javaLauncher.set(testLauncher)
+    javaLauncher.disallowChanges()
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    if (oracleToolchain) {
+        systemProperty("oneMb.expectedTestJavaHome", testJavaHome.get())
+    }
+    doFirst {
+        // Gradle returns null here until the launcher supplies the convention.
+        val explicitExecutable: String? = executable
+        check(explicitExecutable == null ||
+            file(explicitExecutable).canonicalFile == javaLauncher.get().executablePath.asFile.canonicalFile) {
+            "Test executable must match the validated test toolchain."
+        }
+        logger.lifecycle("$path JVM: ${javaLauncher.get().executablePath}; " +
+            "${javaLauncher.get().metadata.javaRuntimeVersion}; ${javaLauncher.get().metadata.vendor}")
+    }
 }
 
-tasks.register<Test>("testJava26") {
+tasks.register("testJava27") {
     group = "verification"
-    description = "Runs the complete Java 25 bytecode test suite on Java 26."
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(26))
-    })
-    shouldRunAfter(tasks.test)
+    description = "Alias for the complete test suite on the validated local Oracle JDK 27."
+    dependsOn(tasks.test)
+    doFirst { check(oracleToolchain) { "testJava27 requires the installed Oracle 25/27 workflow." } }
+}
+
+tasks.register("javaToolchainInfo") {
+    group = "verification"
+    description = "Reports actual Gradle, compiler, build-tool and test JVM identities."
+    doLast {
+        logger.lifecycle("Gradle JVM: ${System.getProperty("java.home")}; " +
+            "${Runtime.version()}; ${System.getProperty("java.vendor")}")
+        logger.lifecycle("Compiler: ${buildCompiler.get().executablePath}; " +
+            "${buildCompiler.get().metadata.javaRuntimeVersion}; ${buildCompiler.get().metadata.vendor}")
+        logger.lifecycle("Build tools: ${buildLauncher.get().executablePath}")
+        logger.lifecycle("Test JVM: ${testLauncher.get().executablePath}; " +
+            "${testLauncher.get().metadata.javaRuntimeVersion}; ${testLauncher.get().metadata.vendor}")
+        logger.lifecycle("Bytecode target: --release 25 (class major 69, no preview)")
+    }
 }
 
 tasks.jar {
@@ -319,6 +385,15 @@ val scenarioArtifacts = tasks.register("scenarioArtifacts") {
     group = "verification"
     description = "Builds every isolated test-only scenario artifact."
     dependsOn(scenarioHarnessJar, instrumentScenarioJar)
+}
+
+val testJavaToolchain = tasks.register<Exec>("testJavaToolchain") {
+    group = "verification"
+    description = "Tests installed Oracle JDK selection and override guards."
+    workingDir(rootDir)
+    environment("PYTHONDONTWRITEBYTECODE", "1")
+    commandLine("python3", "-m", "unittest", "discover", "-s", "scripts/tests",
+        "-p", "test_java_toolchain.py", "-v")
 }
 
 val controlledScenarios = tasks.register<Exec>("controlledScenarios") {
@@ -653,8 +728,8 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "# WalkThePlank v$expectedRelease beta and event checklist",
             expectedArtifact,
             "`$expectedApi`",
-            "Oracle Java `25.0.4.1+1-LTS-5`",
-            "Oracle Java `26.0.2.1+1-7`",
+            "Dynamically selected installed Oracle JDK 25",
+            "Dynamically selected installed Oracle JDK 27",
         ),
         "feature-improvements-walktheplank.md" to listOf(
             "source release **v$pluginVersion build $buildNumber**",
@@ -666,13 +741,13 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             "Expected artifact: `$expectedArtifact`",
         ),
         "docs/CONTROLLED-SCENARIOS.md" to listOf(
-            "jdk-25.0.4.1.jdk/Contents/Home",
-            "jdk-26.0.2.1.jdk/Contents/Home/bin/java",
+            "/usr/libexec/java_home -F -v 25",
+            "/usr/libexec/java_home -F -v 27",
             "26.2 build $expectedPaperBuild or newer",
         ),
         "scripts/run-controlled-scenarios.sh" to listOf(
-            "jdk-25.0.4.1.jdk/Contents/Home",
-            "JAVA_HOME",
+            "java-toolchain.sh",
+            "ONE_MB_TEST_JAVA_HOME",
             "paperApiVersion",
         ),
     )
@@ -699,11 +774,9 @@ val verifyReleaseDrift = tasks.register("verifyReleaseDrift") {
             }
         }
 
-        val scenarioScript = file("scripts/run-controlled-scenarios.sh")
-            .readText(Charsets.UTF_8)
-        for (retiredJdk in listOf("25.0.2", "25.0.4", "26.0.1", "26.0.2")) {
-            check("jdk-$retiredJdk.jdk" !in scenarioScript) {
-                "Controlled-scenario script still contains the retired JDK $retiredJdk path"
+        for (path in listOf("gradlew", "scripts/java-toolchain.sh", "scripts/run-controlled-scenarios.sh")) {
+            check(!Regex("jdk-\\d+\\.\\d+[^\\s]*[.]jdk").containsMatchIn(file(path).readText())) {
+                "$path must discover installed JDKs without hardcoded patch folders"
             }
         }
         val checklist = file("checklist-walktheplank.md")
@@ -740,9 +813,32 @@ tasks.build {
     dependsOn(verifyReleaseJar)
 }
 
+val verifyCompiledBytecode = tasks.register("verifyCompiledBytecode") {
+    group = "verification"
+    description = "Checks every plugin, test and scenario class for Java 25 non-preview bytecode."
+    dependsOn(tasks.withType<JavaCompile>())
+    doLast {
+        for (compilation in tasks.withType<JavaCompile>()) {
+            val classes = fileTree(compilation.destinationDirectory).matching { include("**/*.class") }
+            check(!classes.isEmpty) { "No compiled classes for ${compilation.path}" }
+            for (classFile in classes) {
+                DataInputStream(classFile.inputStream()).use { header ->
+                    check(header.readInt() == 0xCAFEBABE.toInt() &&
+                        header.readUnsignedShort() == 0 && header.readUnsignedShort() == 69) {
+                        "Expected non-preview Java 25 class (major 69): $classFile"
+                    }
+                }
+            }
+            logger.lifecycle("${compilation.path}: ${classes.files.size} classes verified, major 69, minor 0")
+        }
+    }
+}
+
 tasks.check {
     dependsOn(verifyProductionScenarioIsolation)
     dependsOn(verifyReleaseDrift)
+    dependsOn(testJavaToolchain)
+    dependsOn(verifyCompiledBytecode)
 }
 
 val verifyCleanSource = tasks.register("verifyCleanSource") {
