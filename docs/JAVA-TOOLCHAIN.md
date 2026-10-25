@@ -247,3 +247,21 @@ identity, API review and remaining human/CI/Windows limitations. Development log
 are in `build/reports/paper263-build222/`; clean committed-artifact verification
 is recorded separately after the local commit. No push or deployment is part of
 this workflow. Earlier Paper 26.2 and build-175 evidence above remains historical.
+
+### Committed production smoke test, 2026-10-25
+
+The unchanged production JAR from commit
+`7d719fabfb99c3f58f2fbd4fff3e3a960f01586d` (`sourceDirty=false`, Java 25 target)
+passed a separate disposable-server smoke test on Paper **26.3 build 222 STABLE**.
+Both JVMs used dynamically resolved Oracle `27.0.1.0.3+1-2`, vendor
+`Oracle Corporation`; no rebuild or JDK download was needed. Cold startup, clean
+restart, **29 command checks** and plugin reload in both JVMs passed. Both clean
+shutdowns exited **0**, released their ports and left schema-v4 SQLite databases
+with `quick_check=ok`. No unexpected warnings or errors were found.
+
+See [the production smoke record](PAPER-26.3-MIGRATION.md#committed-production-smoke-test-2026-10-25)
+for the artifact checksum, observed runtime path, command coverage and limitations.
+Detailed local evidence is in `build/reports/production-smoke-7d719fa-paper263-222/`
+and is removed by a future root `clean`. Real-player gameplay, GUI interactions
+and external provider integrations were not exercised. Unrelated changes were
+preserved; no push, deployment or normal-server synchronization occurred.

@@ -71,6 +71,49 @@ local source commit; clean committed-artifact evidence is recorded separately af
 that commit. These generated records are removed by a future root `clean`.
 No live/staging server was changed and no GitHub workflow was dispatched.
 
+### Committed production smoke test, 2026-10-25
+
+**PASS:** the existing production artifact from commit
+`7d719fabfb99c3f58f2fbd4fff3e3a960f01586d` (`sourceDirty=false`) was tested on
+Paper **26.3 build 222 STABLE**, `26.3-222-main@e3ba7b1`. The JAR was
+`1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar`, SHA-256
+`01055fa6161596f331d42686fe245e95d6cc9dd10d254c10062033ff438aadfa`.
+It was reused without rebuilding or modification; input and installed-copy hashes
+remained unchanged. This record identifies that source commit and artifact,
+independently of the later documentation commit.
+
+Both server JVMs used Oracle `27.0.1.0.3+1-2`, vendor `Oracle Corporation`.
+The shared JDK resolver dynamically selected and validated the installed Oracle
+25/27 homes using `/usr/libexec/java_home -F -v 25` and `-v 27`; no JDK was
+downloaded. The observed runtime executable was
+`/Library/Java/JavaVirtualMachines/jdk-27.0.1.0.3.jdk/Contents/Home/bin/java`.
+That path records this run only; future invocations continue to use discovery.
+
+A fresh disposable server used generated worlds/data, loopback binding, ephemeral
+ports and an empty whitelist. Only the production plugin was installed, with no
+scenario harness, failpoint instrumentation or test JVM properties.
+
+- Cold startup and a clean restart both enabled the expected plugin successfully.
+- **29 command checks** passed, covering `walk info`, all three aliases, help,
+  status, top, validation, Doctor, event controls and plugin reload.
+- `walk admin reload` succeeded in both JVMs. Subsequent validation and Doctor
+  checks passed; Doctor passed **four times** overall.
+- Event enablement survived reload and the full restart; the event was disabled
+  through its command before the final stop.
+- Both `stop` commands completed clean plugin disable/restoration and exited **0**.
+  Both processes exited and their loopback ports were released. SQLite checks
+  after each shutdown returned schema **4** and `quick_check=ok`.
+- Only the expected offline-mode notices and exact OSHI codename notice appeared.
+  There were no unexpected warnings, plugin errors, linkage errors or exceptions.
+
+Local evidence is in `build/reports/production-smoke-7d719fa-paper263-222/`, including
+`SUMMARY.md`, `results.json`, command responses, JVM settings, both phase logs and
+SQLite reports. A future root `clean` removes these generated records. The smoke
+test preserved tracked files and unrelated changes; no push, deployment or normal
+server synchronization occurred. This was a standalone console smoke test;
+real-player gameplay, GUI interactions and external provider integrations remain
+outside its coverage.
+
 ## Published platform and dependency identities at migration verification
 
 | Input | Exact identity |
