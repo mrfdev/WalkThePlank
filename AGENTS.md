@@ -54,7 +54,7 @@ This repository uses a single-context domain-doc layout. See `docs/agents/domain
 
 - The active target is Paper 26.3 STABLE. Resolve the latest STABLE build from the
   official Fill version build list when updating, then pin the exact API/server
-  build and verified SHA-256 values. Current reviewed build: 222. Normal builds
+  build and verified SHA-256 values. Current reviewed build: 263. Normal builds
   reuse those pins rather than floating to an unreviewed later build.
 - Use the live Paper documentation index and exact published API sources/Javadocs
   for compatibility review. Update dependency locks, runtime-floor tests and

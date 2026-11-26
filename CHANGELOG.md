@@ -2,6 +2,13 @@
 
 This changelog records source milestones. A listed feature is not production approval; release evidence and the Paper/live-data acceptance result belong in [checklist-walktheplank.md](checklist-walktheplank.md).
 
+## [2.9.1-033] - 2026-11-26
+
+Expected artifact: `1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar`
+
+- Pin the Paper API to `26.3.build.263-stable` and the minimum Paper 26.3 runtime to build 263. Keep Java 25 bytecode and the Oracle JDK 27 test runtime.
+- Refresh the pinned Paper server input, runtime-floor checks, and compatibility instructions. Clarify player queue access and sound preferences, operator dependency setup, and the SQLite schema-v4 acceptance checks.
+
 ## [2.9.1-032] - 2026-10-25
 
 Expected artifact: `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar`

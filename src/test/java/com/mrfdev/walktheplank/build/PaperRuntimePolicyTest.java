@@ -11,22 +11,22 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 final class PaperRuntimePolicyTest {
     @Test
-    void acceptsBuild222AndNewerOnPaper263() {
+    void acceptsBuild263AndNewerOnPaper263() {
         PaperRuntimePolicy.Verification exact =
-                verify("26.3", OptionalInt.of(222));
+                verify("26.3", OptionalInt.of(263));
         PaperRuntimePolicy.Verification newer =
-                verify("26.3", OptionalInt.of(223));
+                verify("26.3", OptionalInt.of(264));
 
         assertTrue(exact.supported());
         assertTrue(newer.supported());
-        assertEquals("Paper 26.3 build 222 or newer", exact.targetLabel());
-        assertEquals("Paper 26.3 build 222", exact.runtimeLabel());
+        assertEquals("Paper 26.3 build 263 or newer", exact.targetLabel());
+        assertEquals("Paper 26.3 build 263", exact.runtimeLabel());
     }
 
     @Test
     void rejectsBuildsBeforeTheStableFloor() {
         PaperRuntimePolicy.Verification oldBuild =
-                verify("26.3", OptionalInt.of(221));
+                verify("26.3", OptionalInt.of(262));
 
         assertFalse(oldBuild.supported());
         assertEquals(
@@ -61,7 +61,7 @@ final class PaperRuntimePolicyTest {
             OptionalInt runtimeBuild) {
         return PaperRuntimePolicy.evaluate(
                 "26.3",
-                222,
+                263,
                 "Paper",
                 runtimeMinecraft,
                 runtimeBuild);

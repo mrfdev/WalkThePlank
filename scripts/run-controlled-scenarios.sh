@@ -74,7 +74,7 @@ Environment:
 
 Examples:
   scripts/run-controlled-scenarios.sh
-  scripts/run-controlled-scenarios.sh /path/to/paper-26.3-222.jar
+  scripts/run-controlled-scenarios.sh /path/to/paper-26.3-263.jar
   scripts/run-controlled-scenarios.sh --player-assisted
   scripts/run-controlled-scenarios.sh --failpoint config.after_runtime_commit
   scripts/run-controlled-scenarios.sh \
@@ -488,17 +488,19 @@ assert_marker() {
 }
 
 exclude_known_platform_warning() {
-    # Paper 222 still ships OSHI 6.9.0, whose marketing-name table predates macOS 27.
+    # Paper 263 still ships OSHI 6.9.0, whose marketing-name table predates macOS 27.
     # Keep this cosmetic warning in the logs and accept it only on the observed host OS.
     local host_version=""
+    local codename_version_pattern
     if [[ "$(uname -s)" == Darwin ]]; then
         host_version="$(sw_vers -productVersion)"
     fi
-    if [[ "$host_version" == 27.0 || "$host_version" == 27.0.1 ]]; then
-        grep -Ev '^\[[0-9]{2}:[0-9]{2}:[0-9]{2} WARN\]: \[oshi\.software\.os\.mac\.MacOperatingSystem\] Unable to parse version 27\.0 to a codename\.$'
-    else
-        cat
-    fi
+    case "$host_version" in
+        27.0|27.0.1) codename_version_pattern='27\.0' ;;
+        27.2.1) codename_version_pattern='27\.2' ;;
+        *) cat; return ;;
+    esac
+    grep -Ev '^\[[0-9]{2}:[0-9]{2}:[0-9]{2} WARN\]: \[oshi\.software\.os\.mac\.MacOperatingSystem\] Unable to parse version '"$codename_version_pattern"' to a codename\.$'
 }
 
 assert_normal_log() {

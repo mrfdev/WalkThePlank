@@ -24,10 +24,10 @@ restart, use Oracle JDK 27. No patch-version installation path is stored in the
 workflow, and no JDK is downloaded. A missing or mismatched installation fails
 before building or changing disposable test state.
 
-Run the complete ordered gate without setting `JAVA_HOME`, `PATH`, or `JAVA_BIN`:
+Run a clean build and the complete ordered gate without setting `JAVA_HOME`, `PATH`, or `JAVA_BIN`:
 
 ```bash
-./gradlew controlledReleaseScenarios --no-daemon
+./gradlew clean build controlledReleaseScenarios --no-daemon
 ```
 
 To deliberately choose another installed Oracle 25/27 pair, set
@@ -63,11 +63,11 @@ scripts/run-controlled-scenarios.sh
 ./gradlew controlledReleaseScenarios
 ```
 
-Pass another copy of the pinned Paper 26.3 build 222 JAR either positionally or with `--paper`:
+Pass another copy of the pinned Paper 26.3 build 263 JAR either positionally or with `--paper`:
 
 ```bash
-scripts/run-controlled-scenarios.sh /path/to/paper-26.3-222.jar
-scripts/run-controlled-scenarios.sh --paper /path/to/paper-26.3-222.jar
+scripts/run-controlled-scenarios.sh /path/to/paper-26.3-263.jar
+scripts/run-controlled-scenarios.sh --paper /path/to/paper-26.3-263.jar
 ```
 
 Pass another copy of the pinned deployable PlaceholderAPI 2.12.3 server plugin with:
@@ -82,7 +82,7 @@ It also rejects the small Maven API/development artifact because it lacks Placeh
 relocated runtime metrics classes. It validates both `PlaceholderAPIPlugin` and the relocated
 `CustomChart` class before Paper starts.
 
-The default Paper path is `.gradle/test-runtime/paper-26.3-222.jar`; it is read as an input and copied
+The default Paper path is `.gradle/test-runtime/paper-26.3-263.jar`; it is read as an input and copied
 into the disposable directory. The default PlaceholderAPI JAR is likewise read only as a plugin
 input; no retained plugin data is copied. The server binds to `127.0.0.1` with `server-port=0`,
 uses a named FIFO for console input, and writes both raw and ANSI-free logs under
@@ -104,7 +104,7 @@ setting belongs to the short-lived read-only inspection connection, not the plug
 connection. It reads the Java/Paper/API/minimum-build release target from `gradle.properties`,
 then parses the bootstrap log to require the selected Oracle Java 27 runtime locally
 and in CI (Java 25 only for an unconfigured non-macOS invocation), and both the Paper
-runtime and stable API identity at 26.3 build 222 STABLE exactly.
+runtime and stable API identity at 26.3 build 263 STABLE exactly.
 
 The automated sequence proves:
 
@@ -127,8 +127,9 @@ Paper plugin class loaders are not treated as reloadable after a plugin-manager 
 suite deliberately uses disable as the final target action in each JVM and proves enable with a
 fresh JVM. Accepted warnings are the four standard lines caused by the disposable profile's
 explicit `online-mode=false`, plus the exact OSHI `MacOperatingSystem` message
-`Unable to parse version 27.0 to a codename.` only when the host is macOS 27.0 or 27.0.1.
-Paper 26.3 build 222 still bundles OSHI 6.9.0, whose [codename lookup](https://github.com/oshi/oshi/blob/oshi-parent-6.9.0/oshi-core/src/main/java/oshi/software/os/mac/MacOperatingSystem.java)
+`Unable to parse version 27.0 to a codename.` on macOS 27.0 or 27.0.1, or
+`Unable to parse version 27.2 to a codename.` on macOS 27.2.1.
+Paper 26.3 build 263 still bundles OSHI 6.9.0, whose [codename lookup](https://github.com/oshi/oshi/blob/oshi-parent-6.9.0/oshi-core/src/main/java/oshi/software/os/mac/MacOperatingSystem.java)
 returns no marketing name for this newer OS. The warning stays in the evidence logs; different
 OS versions, logger names, messages, and all plugin warnings still fail the gate.
 

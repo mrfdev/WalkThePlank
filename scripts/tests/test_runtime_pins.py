@@ -124,6 +124,13 @@ class PlatformWarningTest(unittest.TestCase):
             with self.subTest(version=version):
                 self.assertEqual([], self.filter_warnings([self.NOTICE], version=version))
 
+    def test_macos_27_2_notice_is_allowed_only_on_27_2_1(self):
+        new_notice = self.NOTICE.replace("27.0 to", "27.2 to")
+        self.assertEqual([self.NOTICE], self.filter_warnings([self.NOTICE, new_notice], version="27.2.1"))
+        for version in ("27.0.1", "27.2", "27.2.2"):
+            with self.subTest(version=version):
+                self.assertEqual([new_notice], self.filter_warnings([new_notice], version=version))
+
     def test_notice_remains_unexpected_on_other_hosts(self):
         for system, version in (("Linux", "27.0.1"), ("Darwin", "27.0.2"), ("Darwin", "28.0")):
             with self.subTest(system=system, version=version):

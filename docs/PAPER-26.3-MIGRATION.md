@@ -1,13 +1,91 @@
-# Paper 26.3 stable migration, build 032
+# Paper 26.3 stable compatibility
 
-The current target is **Paper 26.3 build 222 STABLE**, selected from the official
-Fill build list on 2026-10-25. The compile API, runtime floor and test server are
-pinned to that exact build. The build-175 evidence below is historical.
+WalkThePlank build 033 targets **Paper 26.3 build 263 STABLE**. The compile API,
+minimum runtime build and disposable test server use that exact build. The
+earlier build-222 and build-175 results below describe their respective artifacts.
 
 Historical migration verification was completed on 2026-10-11. The JDK versions and results below describe that run; the current local Oracle 25/27 workflow is documented in [Java toolchain setup and verification](JAVA-TOOLCHAIN.md). The Minecraft target remains **26.3**. The plugin identity stays
 `InfinityParkour`, with the same data directory, configuration, permissions and SQLite schema v4.
 
-## Current stable refresh, 2026-10-25
+## Build 263 compatibility review on 2026-11-26
+
+Paper's Fill API identified build 263 as the latest published build and the latest
+STABLE build at the time of review.
+[Fill build list](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds) ·
+[Build 263 record](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/263)
+
+| Input | Verified identity |
+| --- | --- |
+| Paper server | `26.3-263-main@894b2e1`, published `2026-11-26T11:36:06Z` |
+| Server SHA-256 | `949a1b05063d5bfd9ca324509d1d4726f2051e5bc81bc5f6f5d96f56f3a6e392` |
+| API / runtime floor | `26.3.build.263-stable` / Paper 26.3 build 263 |
+| API JAR SHA-256 | `703db04762b706a21e648d19d03cbc376d0cb841df8e1caf70bcf7bdbf75f652` |
+| API module SHA-256 | `6373702a8838fefb8a4036718234f9fefa6889771c6c6150266d05d2cd808cc6` |
+| Exact source JAR SHA-256 | `784a4ef47af23bf66543652334c86db97d7463feb676688c6702c552847fcb5b` |
+| Exact Javadoc JAR SHA-256 | `dce878c98144d869d9d7708cd0c65259030ac981c64f92278964f1c26e46bed2` |
+
+The live documentation index led to the current lifecycle, scheduler,
+plugin descriptor and server configuration guidance.
+[Documentation index](https://docs.papermc.io/llms.txt) ·
+[Lifecycle](https://docs.papermc.io/paper/dev/command-api/basics/registration/) ·
+[Scheduler](https://docs.papermc.io/paper/dev/scheduler/) ·
+[Plugin descriptor](https://docs.papermc.io/paper/dev/plugin-yml/) ·
+[Server configuration](https://docs.papermc.io/paper/reference/global-configuration/)
+
+The hosted 26.3 Javadocs displayed build 258. The checksum-verified build-263
+Javadoc and source JARs supplied the exact contracts for `ServerBuildInfo`,
+`LifecycleEvents.COMMANDS`, Bukkit inventory creation and dispatch, event priority,
+and structure serialization. The Maven API JAR matches the server's embedded API
+byte for byte. The declared API dependency graph matches build 222, and strict
+Gradle dependency verification covers the new module and API JAR.
+[Hosted Javadocs](https://jd.papermc.io/paper/26.3/) ·
+[Exact Javadoc artifact](https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.3.build.263-stable/paper-api-26.3.build.263-stable-javadoc.jar)
+
+### Integration versions
+
+| Integration | Verified version and source | WalkThePlank use |
+| --- | --- | --- |
+| PlaceholderAPI | [2.12.3](https://github.com/PlaceholderAPI/PlaceholderAPI/releases/tag/2.12.3), latest stable | Optional linked API and built-in expansion |
+| Multiverse-Core | [5.8.2](https://github.com/Multiverse/Multiverse-Core/releases/tag/5.8.2), latest stable | Loads configured arena worlds before startup validation |
+| CMI | [9.8.12.0](https://voxel.shop/product/228/cmi/updates#update-82221), latest official release | Optional console reward root and `/cmi sound` cue provider |
+| CMILib | [1.6.1.4 from Zrips](https://www.zrips.net/cmilib/). The [Spigot channel](https://api.spigotmc.org/legacy/update.php?resource=87610) reported 1.6.1.3. | Required by CMI |
+| UltimateFireworks | [3.2.8](https://api.spigotmc.org/legacy/update.php?resource=30201), reported by Spigot's update endpoint | Optional `uf` console reward root |
+| PyroWelcomesPro | Local licensed build `0.5.1`. The latest Pro release could not be independently confirmed through the publisher's private channel. | Optional `welcomes` console reward root |
+| PyroLib | [1.6.0](https://api.spigotmc.org/legacy/update.php?resource=98255), reported by Spigot's update endpoint | Required by PyroWelcomesPro |
+
+LuckPerms is applicable only when an operator configures a LuckPerms reward
+command or uses it to grant Bukkit permission nodes. WalkThePlank has no linked
+LuckPerms API, bundled LuckPerms command or installed-version requirement.
+
+### Local checks
+
+- Clean Gradle compilation and all 328 JUnit tests passed. Archive composition,
+  strict dependency verification, documentation and lock consistency, scenario
+  isolation, instrumenter reproducibility, and Java 25 bytecode checks passed.
+  The JDK selection and runtime pin suites have 35 Python checks, including the
+  exact OSHI `27.2` codename notice observed on macOS 27.2.1. The runner retains
+  that message in the logs and continues rejecting other unexpected warnings.
+- The disposable Paper gate covered PlaceholderAPI absent and present, service
+  registration, reload, terminal disable, restart-marker consumption, and
+  structure/container/data-component/foreign-PDC round trips. SQLite reported
+  schema 4 and `quick_check=ok` after each graceful stop.
+- The `config.after_runtime_commit` scenario halted with exit `97`, released the
+  loopback port, then restarted on the same data and stopped cleanly. The four
+  JVMs across the two scenarios reported Oracle JDK 27.0.1.1 and Paper 26.3
+  build 263. Each post-process SQLite inspection returned `quick_check=ok`.
+- The uninstrumented production JAR ran with the versions above and the local
+  Vault `1.7.3-CMI` companion. The CMI and CMILib pair enabled, a Multiverse arena
+  loaded and passed validation, PlaceholderAPI returned the queue value, and
+  Doctor confirmed that `cmi`, `uf` and `welcomes` were registered. A disposable
+  Java protocol client entered the arena using `/walk play` and received the
+  configured CMI sound packet at the expected volume and pitch.
+- UltimateFireworks enabled and registered its command while reporting the
+  server version as `UNKNOWN` and triggering Paper's plugin logger warning.
+  Registration establishes command availability. Provider reward delivery,
+  visual effects, audible playback, and the human Java and Floodgate gameplay
+  matrix still need the applicable staging checks below.
+
+## Earlier stable refresh, 2026-10-25
 
 The official [26.3 build list](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds)
 and [build 222 record](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/222)

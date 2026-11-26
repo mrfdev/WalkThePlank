@@ -101,6 +101,23 @@ did not publish SHA-256 sidecars for these two files. Verification was never rel
 See Gradle's [toolchain configuration](https://docs.gradle.org/current/userguide/toolchains.html)
 and [daemon criteria precedence](https://docs.gradle.org/current/userguide/gradle_daemon.html#sec:daemon_jvm_criteria).
 
+## WalkThePlank build 033 verification on 2026-11-26
+
+Gradle 9.8.0 resolved and validated these installed Oracle homes at invocation
+time. The reported paths are evidence from this run. Future invocations continue
+to discover the installed JDKs or use validated explicit overrides.
+
+| Role | Observed executable or home | Version and vendor |
+| --- | --- | --- |
+| Gradle JVM | `/Library/Java/JavaVirtualMachines/jdk-25.0.5.1.jdk/Contents/Home` | `25.0.5.1+4-LTS-20`, Oracle Corporation |
+| Plugin, test, scenario and tool compiler | `/Library/Java/JavaVirtualMachines/jdk-25.0.5.1.jdk/Contents/Home/bin/javac` | `25.0.5.1+4-LTS-20`, Oracle Corporation |
+| Forked test JVM and disposable Paper | `/Library/Java/JavaVirtualMachines/jdk-27.0.1.1.jdk/Contents/Home/bin/java` | `27.0.1.1+4-22`, Oracle Corporation |
+
+The compiler used `--release 25`. `verifyCompiledBytecode` checked all 418
+project-generated classes, including the test and scenario outputs, for major
+69 and minor 0. See [the Paper compatibility record](PAPER-26.3-MIGRATION.md#build-263-compatibility-review-on-2026-11-26)
+for the exact server and integration verification.
+
 ## Mixed-working-tree verification on 2026-10-25
 
 The initial verification below included the separate, uncommitted Paper 26.3

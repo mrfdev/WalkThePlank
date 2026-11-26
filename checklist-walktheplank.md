@@ -1,6 +1,6 @@
-# WalkThePlank v2.9.1-032 compatibility and event checklist
+# WalkThePlank v2.9.1-033 compatibility and event checklist
 
-This is the mandatory human/server acceptance plan for `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar`.
+This is the mandatory human/server acceptance plan for `1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar`.
 
 Do not treat implemented code, a successful Gradle build, or a previous release's smoke test as production approval. The candidate is approved only after this checklist is completed against the exact frozen JAR, a production-like Paper 26.3 server, a disposable copy of the live data, and the intended external reward providers.
 
@@ -10,26 +10,24 @@ Never test migration directly against `_resources/InfinityParkour/`. Never open 
 
 Fill this table from the final clean build. Do not copy values from any prior candidate.
 
-Build-032 development verification is recorded separately in
-[Paper 26.3 migration evidence](docs/PAPER-26.3-MIGRATION.md). The rows below still distinguish
-that source verification from a committed candidate and human acceptance.
+See the [Paper 26.3 migration evidence](docs/PAPER-26.3-MIGRATION.md) for the current build-033 compatibility checks and the historical build-032 results. The rows below apply to the final frozen candidate and human acceptance.
 
 | Property | Candidate value |
 | --- | --- |
-| Semantic version/build | `2.9.1-032` |
-| Expected filename | `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar` |
-| Git commit | Full clean commit embedded in the final JAR; record in a new annotated build-032 RC tag and operator release archive |
+| Semantic version/build | `2.9.1-033` |
+| Expected filename | `1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar` |
+| Git commit | Full clean commit embedded in the final JAR; record in a new annotated build-033 RC tag and operator release archive |
 | Build timestamp | Not embedded; record externally with the candidate evidence |
 | File size | Record in annotated candidate tag and operator release archive |
 | SHA-256 | Record in annotated candidate tag and operator release archive |
 | Build JDK | Dynamically selected installed Oracle JDK 25; Gradle and compiler use the validated home; bytecode target/release 25 |
 | Test and runtime smoke JDK | Dynamically selected installed Oracle JDK 27; record actual path, version, and vendor |
-| Paper version/build | Require Paper 26.3 build 222 stable or newer; API `26.3.build.222-stable` |
+| Paper version/build | Require Paper 26.3 build 263 stable or newer; API `26.3.build.263-stable` |
 | Automated test result/count | Historical build-030 baseline: 322 tests across 80 classes; require zero failures, errors, or skips on Oracle JDK 27 against the frozen Java 25 candidate |
 | `verifyReleaseJar` result | Require PASS on two clean builds with byte-identical outputs |
-| Test-server sync result | Require staged SHA-256 to match and only build 032 to be active |
+| Test-server sync result | Require staged SHA-256 to match and only build 033 to be active |
 
-Build 010 completed its controlled scenarios, reproducibility/freeze, standalone/full-stack Paper smoke, live-copy schema-v3 preservation, and test-server synchronization and is tagged `v2.4.1-010-rc.1`. Builds 011–026 culminated in successful gameplay, seasonal appearance, event controls, and paged GUI status. Build 027 added bounded dot-prefixed Floodgate identity metadata and schema v4. Build 028 updated the maintained server/tooling and raised the exact API/runtime floor to Paper 26.2 build 84 stable without a schema change. Build 029 added a disabled-by-default, self-only, permanently non-scoring administrative fast-forward for bounded high-score reproduction. Build 030 adds exact release/start-window retained-run filters and atomic privacy-safe investigation bundles with dual authorization and audit-bound SHA-256 provenance. Build 031 refreshes JDK paths and runtime verification without changing the Paper API or Java bytecode target. Build 032 moves the target to Paper 26.3 build 222 STABLE while preserving Java 25 and schema v4. Repeat every automated candidate gate plus live-copy preservation, Bedrock identity/gameplay, event-command, GUI, sound, retained-run role/export, and 110→111→112 matrices against the final clean build-032 artifact.
+Build 010 completed its controlled scenarios, reproducibility/freeze, standalone/full-stack Paper smoke, live-copy schema-v3 preservation, and test-server synchronization and is tagged `v2.4.1-010-rc.1`. Builds 011–026 culminated in successful gameplay, seasonal appearance, event controls, and paged GUI status. Build 027 added bounded dot-prefixed Floodgate identity metadata and schema v4. Build 028 updated the maintained server/tooling and raised the exact API/runtime floor to Paper 26.2 build 84 stable without a schema change. Build 029 added a disabled-by-default, self-only, permanently non-scoring administrative fast-forward for bounded high-score reproduction. Build 030 adds exact release/start-window retained-run filters and atomic privacy-safe investigation bundles with dual authorization and audit-bound SHA-256 provenance. Build 031 refreshes JDK paths and runtime verification without changing the Paper API or Java bytecode target. Build 032 moved the target to Paper 26.3 build 222 STABLE. Build 033 refreshes Paper 26.3 to build 263 STABLE and retains Java 25 and schema v4. Repeat every automated candidate gate plus live-copy preservation, Bedrock identity/gameplay, event-command, GUI, sound, retained-run role/export, and 110→111→112 matrices against the final clean build-033 artifact.
 
 JDK refresh development evidence from 2026-09-15: build 031 passed 322 tests across 80 classes on each of Oracle Java `25.0.4.1+1-LTS-5` and Oracle Java `26.0.2.1+1-7`, plus controlled two-start/PlaceholderAPI and exit-97 recovery gates on both runtimes. The production JAR passed full-stack Paper 84 startup, configuration/Doctor diagnostics, retained-run queries and exports, reload, and clean shutdown on both. A fresh-world copy preserved all 123 current staging score rows/UUIDs, score sum 5176, maximum 149, and schema-v4 `quick_check=ok`; the source database stayed byte-identical. Final clean-commit reproducibility and runtime evidence belong in the build-031 candidate tag and operator archive. Human gameplay and reward-delivery acceptance remain separate.
 
@@ -37,17 +35,17 @@ Uncommitted pre-freeze evidence from 2026-07-28: the development artifact passed
 
 ## Known build-003 migration evidence
 
-Build 010's persistent live-copy smoke preserved 100 rows, 100 UUIDs, score sum 4256, maximum score 149, the unchanged Classic top ten, and `PRAGMA quick_check = ok`. Build 027 subsequently migrated the database to schema v4. Builds 028–032 have no database-schema change, but repeat every preservation check below against the build-032 frozen candidate. Historical evidence is not a sign-off.
+Build 010's persistent live-copy smoke preserved 100 rows, 100 UUIDs, score sum 4256, maximum score 149, the unchanged Classic top ten, and `PRAGMA quick_check = ok`. Build 027 subsequently migrated the database to schema v4. Builds 028–033 preserve schema v4, but repeat every preservation check below against the build-033 frozen candidate. Historical evidence is not a sign-off.
 
 ## 1. Source and release integrity
 
-- [x] Confirm `gradle.properties` says version `2.9.1`, build `032`, Java `25`, Paper `26.3`, minimum build `222`, and exact Paper API `26.3.build.222-stable`.
+- [x] Confirm `gradle.properties` says version `2.9.1`, build `033`, Java `25`, Paper `26.3`, minimum build `263`, and exact Paper API `26.3.build.263-stable`.
 - [x] Confirm the wrapper/build dependencies are Gradle 9.8.0, Shadow 9.5.1, PlaceholderAPI 2.12.3, SQLite JDBC 3.53.2.0, and JUnit 6.1.2 unless a newer version has been deliberately reviewed and recorded. Local Oracle 25/27 verification is recorded in [the toolchain evidence](docs/JAVA-TOOLCHAIN.md).
-- [x] Review the eight newly resolved build-032 dependency artifacts against official SHA-256 sidecars and pass strict Gradle dependency verification; see the migration evidence.
+- [x] Review the build-033 Paper API artifact and metadata against the official SHA-256 sidecars. See the migration evidence for the reviewed pins.
 - [ ] Repeat strict Gradle dependency verification from a new disposable cache for the frozen candidate; never substitute lenient mode for candidate qualification or accept newly resolved metadata checksums without review.
 - [x] Confirm `plugin.yml` retains Bukkit name `InfinityParkour`, `api-version: 26.3`, and main class `com.mrfdev.walktheplank.WalkThePlankPlugin`.
 - [x] Confirm the production plugin uses `JavaPlugin#getLifecycleManager` with `LifecycleEvents.COMMANDS`, keeps `plugin.yml` rather than adding `paper-plugin.yml`, and contains no legacy `PluginCommand` executor/tab-completer registration.
-- [x] Confirm `plugin.yml` soft-depends on PlaceholderAPI plus the configured live reward-root providers `CMI`, `UltimateFireworks`, and `PyroWelcomesPro`. Confirm `CMILib`, `Vault`, and `PyroLib` are not WalkThePlank dependencies or soft dependencies.
+- [x] Confirm `plugin.yml` declares `PlaceholderAPI`, `Multiverse-Core`, `CMI`, `UltimateFireworks`, and `PyroWelcomesPro` as soft dependencies. Confirm PlaceholderAPI is the only linked integration.
 - [x] Confirm `_resources/` and `servers/` remain ignored and no live/server data is staged for Git.
 - [ ] Record a clean `git status`, require the embedded full commit to match `HEAD`, and record the annotated RC tag.
 - [ ] Run `./gradlew javaToolchainInfo` and record the dynamically resolved Oracle 25 compiler/Gradle and Oracle 27 test paths, versions, and vendors. Run `./gradlew clean build controlledReleaseScenarios --no-daemon` for development verification, then `./gradlew clean freezeCandidate --no-daemon` only after committing the candidate. Follow [the Java toolchain workflow](docs/JAVA-TOOLCHAIN.md); do not hardcode patch-version paths.
@@ -60,7 +58,7 @@ Build 010's persistent live-copy smoke preserved 100 rows, 100 UUIDs, score sum 
 - [ ] Confirm the shaded JAR includes `org/sqlite/JDBC.class` and `META-INF/services/java.sql.Driver`.
 - [ ] Confirm the shaded JAR contains no `com/mysql/`, `org/mariadb/`, `org/bukkit/`, `io/papermc/paper/`, or `me/clip/placeholderapi/` classes.
 - [ ] Confirm the JAR contains no `.db` or `.sqlite` file and no `_resources` or server directory.
-- [ ] Confirm embedded `plugin.yml` identifies v2.9.1 build 032 and Paper 26.3; `build-info.properties` and the manifest additionally identify Java 25, exact API `26.3.build.222-stable`, explicit minimum build 222, and the exact artifact name.
+- [ ] Confirm embedded `plugin.yml` identifies v2.9.1 build 033 and Paper 26.3; `build-info.properties` and the manifest additionally identify Java 25, exact API `26.3.build.263-stable`, explicit minimum build 263, and the exact artifact name.
 - [ ] Record final size, SHA-256, source commit, runtime, test result, and smoke evidence in the annotated RC tag and operator archive.
 - [ ] Copy the JAR by checksum and prove the staged copy is byte-identical.
 - [ ] Confirm only one InfinityParkour/WalkThePlank JAR is active. Move every prior build to `plugins-disabled/walktheplank/`.
@@ -75,11 +73,11 @@ The scenario system is release tooling, not a production feature. Never copy eit
 - [ ] Require these two test-only files beneath `build/scenario-artifacts/`:
 
   ```text
-  TEST-ONLY-1MB-WalkThePlank-ScenarioHarness-v2.9.1-032.jar
-  TEST-ONLY-1MB-WalkThePlank-v2.9.1-032-Failpoints.jar
+  TEST-ONLY-1MB-WalkThePlank-ScenarioHarness-v2.9.1-033.jar
+  TEST-ONLY-1MB-WalkThePlank-v2.9.1-033-Failpoints.jar
   ```
 
-- [ ] Require the production file to remain `build/libs/1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar`; prove the instrumented file has a different path and checksum and did not replace it.
+- [ ] Require the production file to remain `build/libs/1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar`; prove the instrumented file has a different path and checksum and did not replace it.
 - [ ] Run `./gradlew verifyReleaseJar` separately and require the production JAR to contain no `com/mrfdev/walktheplank/scenario/` class, `WalkThePlank-Test-Artifact`/`WalkThePlank-Test-Canary` manifest attribute, scenario command, failpoint system-property prefix, scenario canary, Java agent entry point, or any of the 24 failpoint identifiers.
 - [ ] Require positive controls: the harness must be detected as test-only, the instrumented copy must contain the injected bridge/canary and all 24 identifiers, and the isolation task must reject a deliberately scanned test artifact as production-safe.
 - [ ] Inspect the scenario harness archive. Require an independent `plugin.yml` named `WalkThePlank-ScenarioHarness`, hard dependency on `InfinityParkour`, classes only under `com/mrfdev/walktheplank/scenario/harness/`, and no shaded WalkThePlank, SQLite, Paper/Bukkit, or PlaceholderAPI classes.
@@ -191,7 +189,7 @@ LIMIT 10;
 - [ ] On another disposable database, add a username-only/null-UUID row and confirm it remains unresolved rather than being guessed from CMI or the internet.
 - [ ] Confirm an unresolved row remains visible in ranking but cannot satisfy UUID player stats.
 - [ ] Confirm UUID-only export refuses a snapshot containing any unresolved row and creates no partial CSV/JSON pair.
-- [ ] On disposable corrupt cases, confirm malformed nonblank UUIDs, duplicate UUIDs, incompatible tables/indexes, and a schema version newer than 3 disable the plugin safely without mutating the source copy.
+- [ ] On disposable corrupt cases, confirm malformed nonblank UUIDs, duplicate UUIDs, incompatible tables/indexes, and a schema version newer than 4 disable the plugin safely without mutating the source copy.
 - [ ] Create more exact automatic migration backups than the configured retention. Require every candidate to pass `quick_check`, only the oldest excess automatic files to be pruned, the doctor to report retained/configured/pruned counts, and a nonmatching operator-named backup to remain byte-identical.
 - [ ] Replace one exact automatic backup candidate with a corrupt file, symlink, and directory in separate stopped fixtures. Require fail-closed startup and no deletion of any other backup.
 - [ ] Complete/retry one run with Combo and Flawless projections. Require one Classic projection, exact idempotent category rows, no duplicate, and unchanged Classic table/top-ten semantics.
@@ -240,19 +238,20 @@ LIMIT 10;
 
 ## 5. Paper startup and dependency matrix
 
-- [ ] Start the frozen Java 25 artifact with dynamically selected installed Oracle JDK 27 and Paper 26.3 build 222 stable or newer. Record the actual runtime home, version, and vendor and require clean startup/restart/shutdown.
-- [ ] Require `InfinityParkour v2.9.1-032` to enable once with the stopped pre-smoke score count preserved. The 2026-07-28 maintained-profile baseline is 118 UUID-owned rows; record a new baseline explicitly if the staging data is refreshed.
-- [ ] Attempt startup on Paper 26.3 build 221 and on 26.2 and future 26.4 runtimes in disposable profiles. Require WalkThePlank to refuse enable before opening its data directory. Current unit tests cover the floor and version decisions; actual incompatible-server startup remains this manual check.
-- [ ] Require no WalkThePlank exception, deprecated-method warning, task rejection, linkage error, or unexpected startup/shutdown warning. The JVM's JOML `sun.misc.Unsafe` warning is emitted by Paper's `joml-1.10.8.jar`, not this plugin.
+- [ ] Start the frozen Java 25 artifact with dynamically selected installed Oracle JDK 27 and Paper 26.3 build 263 stable or newer. Record the actual runtime home, version, and vendor and require clean startup/restart/shutdown.
+- [ ] Require `InfinityParkour v2.9.1-033` to enable once with the stopped pre-smoke score count preserved. The 2026-07-28 maintained-profile baseline is 118 UUID-owned rows; record a new baseline explicitly if the staging data is refreshed.
+- [ ] Attempt startup on the previous Paper 26.3 floor, build 222, and on 26.2 and future 26.4 runtimes in disposable profiles. Require WalkThePlank to refuse enable before opening its data directory. Current unit tests cover the floor and version decisions; actual incompatible-server startup remains this manual check.
+- [ ] Require no WalkThePlank exception, deprecated-method warning, task rejection, linkage error, or unexpected startup/shutdown warning. Apply the exact warning policy documented for the [controlled scenarios](docs/CONTROLLED-SCENARIOS.md).
 - [ ] Break configuration or journal initialization in a disposable profile and require startup to abort. The disable audit says `startup_completed:false` and `clean:false`; the log explicitly refuses a clean-restoration claim.
 - [ ] Run `/plugins` or equivalent and confirm no duplicate plugin-name conflict.
 - [ ] Run `/walk info`; verify release, artifact, Java/Paper target, scores, and arenas.
 - [ ] Run `/walk debug overview`, `health`, `hooks`, `commands`, `permissions`, `placeholders`, `config`, and `all`; confirm every page is bounded, readable, and free of raw commands, credentials, absolute database paths, or stack traces.
 - [ ] Start once without PlaceholderAPI. Require normal core operation and no linkage error.
 - [ ] Start once with the intended PlaceholderAPI version and require the built-in expansion to register.
+- [ ] If an arena uses a world managed by Multiverse-Core, cold-start with that world configured and confirm it is loaded before WalkThePlank validates the arena.
 - [ ] With each configured reward provider installed, cold-start and confirm its soft dependency orders it before WalkThePlank's synchronous command-root validation. Treat hook presence as informational only; WalkThePlank must not link to or shade the provider API.
 - [ ] Remove each configured reward provider in a disposable profile. With rewards enabled, require the missing command root to fail configuration safely; with the master reward switch disabled, require a warning and otherwise normal core startup.
-- [ ] Record the staged provider versions. The previous build-003 profile had CMI 9.8.8.5 and CMILib 1.5.9.9, but neither is required unless the chosen `finishCommands` use its commands/content.
+- [ ] Record the staged provider versions. Include the compatible CMI and CMILib versions when using CMI theme cues or CMI reward commands.
 - [ ] With live rewards enabled, require every intended command root and referenced CMI kit/firework/welcome/effect to exist and be tested separately.
 - [ ] Confirm the MySQL/MariaDB driver is neither required nor loaded.
 
@@ -265,7 +264,7 @@ LIMIT 10;
 - [ ] While an arena is occupied, use `/walk play` and the GUI without `infinityparkour.queue.join`. Require the bounded wait-nearby message, no queue entry/readiness assignment, and no automatic start after the arena becomes free.
 - [ ] Once the arena is free, confirm the same player can start normally without `infinityparkour.queue.join`; the permission must control reservation only, not ordinary play.
 - [ ] Confirm `/walk queue status` and `/walk queue leave` remain available through `infinityparkour.play` so stale state can be inspected and safely removed.
-- [ ] Explicitly grant `infinityparkour.queue.join`; confirm join/readiness suggestions and FIFO reservation work. Revoke it once while waiting and once while ready; require immediate removal during refresh/action revalidation and no reserved start.
+- [ ] Give a player with `infinityparkour.play` the explicit `infinityparkour.queue.join` grant. Confirm join/readiness suggestions and FIFO reservation work. With the reservation grant alone, require these commands to remain unavailable. Revoke it once while waiting and once while ready; require immediate removal during refresh/action revalidation and no reserved start.
 - [ ] Confirm `infinityparkour.player` does not inherit `infinityparkour.queue.join`, the admin parent does inherit it, and a remapped `permissions.queueJoin` node is honored at suggestions, GUI, commands, queue refresh, and start execution.
 - [ ] Confirm `remove`, reward `resolve`, and reward `abandon` cannot execute without their literal `confirm` node. A partial command must perform no mutation or command dispatch.
 - [ ] As a default player, test `/walk`, `play`, every queue action, `leave`, `stats classic|combo|flawless`, `top all-time|season|combo|flawless`, `info`, and `help`; require `/walk settings` to be hidden from suggestions and denied.
@@ -580,7 +579,7 @@ Use a disposable world and keep exact before/after structure or NBT/PDC evidence
 - [ ] Invoke doctor immediately before reload/disable and force a probe failure on a disposable database. Require a bounded privacy-safe result or contained cancellation, with no raw exception, rejected-task leak, shutdown hang, repair attempt, or database replacement.
 - [ ] Start and stop with no players, active runs, pending starts, queued/ready players, and quarantined records.
 - [ ] Clean shutdown must close menus, cancel starts, drain queue, restore sessions, retry quarantine, unregister API/PlaceholderAPI, and drain accepted database work for up to 15 seconds.
-- [ ] Require `WalkThePlank disabled; arena blocks and player state were restored` and no pending recovery/operations/database-write timeout in both build-032 controlled/console-smoke profiles.
+- [ ] Require `WalkThePlank disabled; arena blocks and player state were restored` and no pending recovery/operations/database-write timeout in both build-033 controlled/console-smoke profiles.
 - [ ] End an ordinary zero-score run by falling. If asynchronous cleanup briefly retains the arena, require only the bounded informational reservation/settled messages—never a false `SEVERE` quarantine message—and require the arena to become available once.
 - [x] Start and end at least five rapid consecutive runs in the same arena. Six build-014 client runs completed on 2026-07-20 with only the expected reservation/settled information, no lifecycle failure, no quarantine, and no blocked next run. `BlockLeaseRegistryTest` separately locks the delayed stale-completion case and proves that it preserves a newer exact owner without world mutation or duplicate release.
 - [ ] Repeat the rapid-run cleanup rehearsal with at least one scored run against the final frozen candidate.
@@ -593,7 +592,7 @@ Use a disposable world and keep exact before/after structure or NBT/PDC evidence
 ## 17. Test-server synchronization and regression pass
 
 - [ ] Run `./gradlew syncTestServer` only after source/build/migration gates pass.
-- [ ] Confirm build 032 is active and all older WalkThePlank/InfinityParkour JARs—including both `TEST-ONLY-` artifacts—are disabled/absent.
+- [ ] Confirm build 033 is active and all older WalkThePlank/InfinityParkour JARs—including both `TEST-ONLY-` artifacts—are disabled/absent.
 - [ ] Confirm copied live data belongs to the test server, not `_resources`.
 - [ ] Restart the synchronized server from a clean stop and repeat startup/info/validate/health/doctor/top/GUI/gameplay/queue/season/export/reward/recovery/disable smoke.
 - [ ] Search the full `latest.log` for `InfinityParkour`, `WalkThePlank`, `WARN`, `ERROR`, `SEVERE`, `Exception`, `deprecated`, and task rejection; classify every match.
@@ -606,7 +605,7 @@ Use a disposable world and keep exact before/after structure or NBT/PDC evidence
 - [ ] Restore the exact previous JAR and matched pre-deployment data folder together.
 - [ ] Start the previous supported environment and verify the all-time leaderboard/top ten.
 - [ ] Confirm the production runbook warns that database rollback discards later event scores and never reconciles by username.
-- [ ] Confirm pending build-032 restoration/player-recovery records are resolved or preserved before starting an older plugin that cannot read them.
+- [ ] Confirm pending build-033 restoration/player-recovery records are resolved or preserved before starting an older plugin that cannot read them.
 - [ ] Record rollback duration, responsible operator, file locations, and communication plan.
 
 ## 19. Go/no-go sign-off
@@ -615,7 +614,7 @@ Use a disposable world and keep exact before/after structure or NBT/PDC evidence
 - [ ] Take a fresh stopped-server production backup.
 - [ ] Assign one operator to monitor console, health, pending writes, queue, quarantine, season state, and reward uncertainty during the event.
 - [ ] Assign a separate owner for reward investigation and rollback.
-- [ ] Record every accepted known limitation, especially the Paper 26.3 build-222 minimum runtime floor, external-command non-transactionality, no automatic reward replay, and the requirement for retained-run ownership plus a live-safe destination during hard-kill player recovery.
+- [ ] Record every accepted known limitation, especially the Paper 26.3 build-263 minimum runtime floor, external-command non-transactionality, no automatic reward replay, and the requirement for retained-run ownership plus a live-safe destination during hard-kill player recovery.
 - [ ] Require explicit go/no-go approval. Blank or incomplete evidence means **NO-GO**.
 
 | Sign-off | Value |

@@ -12,17 +12,23 @@ intermediate builds from this modernization and are fully superseded.
 
 The Bukkit plugin name intentionally remains `InfinityParkour`. This preserves the existing data directory at `plugins/InfinityParkour/`, so the live `config.yml`, `translations.yml`, and `database.db` can be upgraded in place without renaming player data.
 
-Current source release: **v2.9.1, build 032**
+Current source release: **v2.9.1, build 033**
 
 Expected standalone artifact:
 
 ```text
-1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar
+1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar
 ```
 
-> Real-player testing through build 022 confirmed normal movement, sequential scoring, exact two-platform rotation, cleanup, the modern GUI, and the summer appearance. Builds 023–026 added optional queue reservation, event themes/sounds, paged GUI status, and durable in-game event control. Build 027 added UUID-first dot-prefixed Floodgate identity compatibility and schema v4. Build 028 moved the exact Paper floor to build 84 stable. Build 029 added an explicitly armed, self-only administrative fast-forward that permanently excludes its run from scores and rewards. Build 030 exposes exact release/time investigation filters and atomic privacy-safe retained-run bundles without changing the database schema. Build 031 refreshes the build JDK to 25.0.4.1 and verifies Java 26.0.2.1 compatibility. Build 032 moves development and compatibility testing to Paper 26.3 build 222 STABLE. Candidate evidence belongs in the release archive; investigation role/export rehearsal and human 110→111→112 acceptance remain required.
+> Real-player testing through build 022 confirmed normal movement, sequential scoring, exact two-platform rotation, cleanup, the modern GUI, and the summer appearance. Builds 023–026 added optional queue reservation, event themes/sounds, paged GUI status, and durable in-game event control. Build 027 added UUID-first dot-prefixed Floodgate identity compatibility and schema v4. Build 028 moved the exact Paper floor to build 84 stable. Build 029 added an explicitly armed, self-only administrative fast-forward that permanently excludes its run from scores and rewards. Build 030 exposes exact release/time investigation filters and atomic privacy-safe retained-run bundles without changing the database schema. Build 031 refreshes the build JDK to 25.0.4.1 and verifies Java 26.0.2.1 compatibility. Build 032 moved development and compatibility testing to Paper 26.3 build 222 STABLE. Build 033 refreshes the exact Paper 26.3 target to build 263 STABLE. Candidate evidence belongs in the release archive; investigation role/export rehearsal and human 110→111→112 acceptance remain required.
 
 See [CHANGELOG.md](CHANGELOG.md) for release changes and [feature-improvements-walktheplank.md](feature-improvements-walktheplank.md) for the authoritative future-development TODO and implemented-versus-remaining status.
+
+## Play
+
+Use `/walk` to open the menu and click **Play**, or run `/walk play`. Land on the next platform to score a point and reveal the next jump. Use `/walk leave` to end your run safely. The **Leaderboards** button shows Classic, active season, Combo, and Flawless pages.
+
+If all arenas are busy, wait and try again. If your server offers the reservation queue and you have access, use `/walk queue join`, then `/walk queue ready` when prompted. `/walk queue` shows your position, and `/walk queue leave` cancels your place. If the event is closed, you can still check scores and leaderboards.
 
 ## Features
 
@@ -66,7 +72,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release changes and [feature-improvements-w
 
 ## Requirements and dependencies
 
-- Paper **26.3 build 222 stable or newer**. `plugin.yml` rejects pre-26.3 servers and startup additionally fails closed when Paper's reported build is below the explicit minimum build 222 or unavailable.
+- Paper **26.3 build 263 stable or newer**. `plugin.yml` rejects pre-26.3 servers and startup additionally fails closed when Paper's reported build is below the explicit minimum build 263 or unavailable.
 - Java **25** bytecode and minimum runtime. On this Mac, Gradle and every source compilation use the dynamically selected installed Oracle JDK **25** with `--release 25`; automated tests and disposable Paper JVMs use installed Oracle JDK **27**.
 - PlaceholderAPI is optional. The compile target is **2.12.3**; without it, only placeholders are unavailable.
 - SQLite requires no separate service. SQLite JDBC **3.53.2.0** is shaded into the standalone artifact.
@@ -74,7 +80,9 @@ See [CHANGELOG.md](CHANGELOG.md) for release changes and [feature-improvements-w
 
 The plugin declares `api-version: 26.3`. It is not intended to load on Paper/Minecraft 1.20.x, 1.21.x, 26.1.x, or 26.2.x. Startup also rejects other Minecraft release lines, including future 26.4 servers.
 
-PlaceholderAPI is the only optional linked Java/API integration. `plugin.yml` also soft-depends on `CMI`, `UltimateFireworks`, and `PyroWelcomesPro` as startup-order hints because enabled reward-root validation is synchronous and the live configuration may call their console commands. CMI can additionally deliver a deliberately configured theme cue through its public `/cmi sound` command; this bridge validates the sound token plus volume/pitch and never links to CMI or CMILib classes. WalkThePlank does not shade those providers and does not require CMI while all sound cues use `provider: default` and rewards do not call it. `CMILib`, `Vault`, and `PyroLib` are neither WalkThePlank dependencies nor soft dependencies. The hooks diagnostic reports presence for operator convenience. Every configured reward command root must also be explicitly present in `rewards.allowedCommandRoots`, and every external reward or CMI sound still needs a cold-start and in-game rehearsal; “plugin present” is not proof that external content behaves correctly. The historical 2026-07-28 Paper 26.2 compatibility profile had CMI **9.8.8.5** and CMILib **1.5.9.9**; record the versions actually installed in the final WalkThePlank staging profile.
+PlaceholderAPI is the only linked Java integration. The `Multiverse-Core` soft dependency lets Multiverse load configured arena worlds before WalkThePlank validates them. The `CMI`, `UltimateFireworks`, and `PyroWelcomesPro` soft dependencies order those optional console-command providers before reward-root validation.
+
+CMI can also play a configured theme cue through `/cmi sound`. Install the CMILib version required by CMI when using that bridge or CMI rewards. A server can use Paper for every sound and run without CMI if its rewards use other roots. Check `/walk debug hooks` for provider presence and `rewards.allowedCommandRoots` for the configured roots. Verify the actual rewards and sounds in a disposable rehearsal with the intended provider versions. [Integration verification and remaining checks](docs/PAPER-26.3-MIGRATION.md)
 
 The plugin does not read CMI's database and does not contact an online profile API. The original supplied migration baseline contained UUIDs for all 100 rows; the maintained staging database inspected for build 028 contains 118 UUID-owned score rows. No CMI lookup is needed for either data set. A genuinely username-only legacy row remains visible but unresolved until an explicit offline migration process assigns a verified UUID.
 
@@ -92,16 +100,16 @@ This command supports the current uncommitted development tree. Use `./gradlew c
 The deployable file is:
 
 ```text
-build/libs/1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar
+build/libs/1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar
 ```
 
 Do not deploy the `-unshaded.jar`; it does not contain SQLite JDBC. `build` runs the automated tests, creates the shaded artifact, and executes the archive/metadata verification gate. `freezeCandidate` additionally rejects a dirty Git tree. Every candidate embeds the full source commit and strict dirty state in `build-info.properties` and the JAR manifest; `/walk info`, `/walk debug overview`, and startup show the abbreviated source label.
 
-Historical build-028 through build-031 evidence is recorded below. After the complete source is committed, the exact clean build-032 candidate needs two byte-identical builds, repeated scenario-profile and Paper smoke, live-copy schema-v4 preservation checks, retained-run query/export rehearsal, checksum, archive, and candidate tag. The checksum is deliberately not committed back into this source tree because changing a committed checksum would create a new source commit and invalidate the commit embedded in the JAR.
+Historical build-028 through build-030 evidence is recorded below. See the [acceptance checklist](checklist-walktheplank.md) for the build-031 results and the [migration evidence](docs/PAPER-26.3-MIGRATION.md) for build 032. After the complete source is committed, the exact clean build-033 candidate needs two byte-identical builds, repeated scenario-profile and Paper smoke, live-copy schema-v4 preservation checks, retained-run query/export rehearsal, checksum, archive, and candidate tag. The checksum is deliberately not committed back into this source tree because changing a committed checksum would create a new source commit and invalidate the commit embedded in the JAR.
 
 | Release property | Value |
 | --- | --- |
-| Filename | `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar` |
+| Filename | `1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar` |
 | Source identity | Full Git commit plus strict clean/dirty state embedded in the JAR |
 | Final size and SHA-256 | Annotated candidate tag and operator release archive |
 | Automated test result | Must pass with zero failures/errors/skips and strict Java 25 compilation |
@@ -129,13 +137,13 @@ Useful build commands:
 ./gradlew syncTestServer
 ```
 
-`releaseInfo` must print version `2.9.1`, build `032`, Java target 25, Paper target 26.3 build 222 or newer, exact API `26.3.build.222-stable`, and the exact filename above. `syncTestServer` is a local deployment helper for a committed clean candidate: it builds the release, moves older WalkThePlank/InfinityParkour JARs from the bundled Paper test server into `plugins-disabled/walktheplank/`, and copies only build 032 into the active plugin directory.
+`releaseInfo` must print version `2.9.1`, build `033`, Java target 25, Paper target 26.3 build 263 or newer, exact API `26.3.build.263-stable`, and the exact filename above. `syncTestServer` is a local deployment helper for a committed clean candidate: it builds the release, moves older WalkThePlank/InfinityParkour JARs from the bundled Paper test server into `plugins-disabled/walktheplank/`, and copies only build 033 into the active plugin directory.
 
 The exact server is downloaded from verified Fill metadata by `prepareTestRuntime`, together with the pinned deployable PlaceholderAPI 2.12.3 JAR, into `.gradle/test-runtime/`. `controlledReleaseScenarios` prepares these inputs automatically and tests only beneath `build/controlled-scenarios/`. Python 3 and the `sqlite3` CLI are required for these tasks. See [Paper 26.3 migration evidence and manual checks](docs/PAPER-26.3-MIGRATION.md). This project uses the public Paper API; there is no paperweight or dev-bundle dependency.
 
 ## Install or upgrade
 
-> Stop Paper and take an operator-controlled backup before the first build-020 start. The automatic SQLite migration backup is an additional safeguard, not a substitute for a full server/data backup.
+Stop Paper and take an operator-controlled backup before the first start with the new JAR. Keep the backup even if the SQLite migration creates its own verified backup.
 
 For an existing server:
 
@@ -144,7 +152,7 @@ For an existing server:
 3. Back up the old plugin JAR and the complete `plugins/InfinityParkour/` directory as one matched rollback set.
 4. Keep the data directory named `plugins/InfinityParkour/`.
 5. Remove or disable every older InfinityParkour/WalkThePlank JAR. Paper must see only one plugin with the `InfinityParkour` name.
-6. Copy `1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar` into `plugins/`.
+6. Copy `1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar` into `plugins/`.
 7. Start Paper and inspect the complete startup log. A successful live-data start must report the stopped pre-start score count—118 in the maintained 2026-07-28 staging baseline—and, on the first schema-v4 migration only, a verified pre-migration backup path.
 8. Run `/walk info`, `/walk admin validate`, `/walk admin status`, `/walk admin doctor`, `/walk debug all`, and the full compatibility checklist before allowing players in.
 9. Stop Paper cleanly once and require the clean restoration/disable message before the event rehearsal is accepted.
@@ -170,9 +178,9 @@ The primary command is `/walktheplank`. `/walk`, `/infinityparkour`, and `/infp`
 | `/walk` | `infinityparkour.opengui` | Opens the main menu. Console receives help instead. |
 | `/walk play` | `infinityparkour.play` | Starts a run when an arena is free. Without queue permission, an occupied arena produces a wait-and-retry message and never enrolls the player. |
 | `/walk queue [status]` | `infinityparkour.play` | Shows queue state; `status` is the default action. |
-| `/walk queue join` | `infinityparkour.queue.join` | Joins the optional FIFO queue, subject to eligibility and cooldown. Hidden and denied without the explicit default-off permission. |
+| `/walk queue join` | `infinityparkour.play` and `infinityparkour.queue.join` | Joins the optional FIFO queue, subject to eligibility and cooldown. The standard player permissions omit the queue reservation grant. |
 | `/walk queue leave` | `infinityparkour.play` | Leaves the queue and starts the configured rejoin cooldown. |
-| `/walk queue ready` | `infinityparkour.queue.join` | Accepts an active readiness assignment and starts the reserved run. Permission revocation removes the reservation. |
+| `/walk queue ready` | `infinityparkour.play` and `infinityparkour.queue.join` | Accepts an active readiness assignment and starts the reserved run. Permission revocation removes the reservation. |
 | `/walk leave` | `infinityparkour.leavearena` | Ends the active run safely. An active player can still leave if this permission is revoked mid-run. |
 | `/walk stats [classic]` | `infinityparkour.statscmd` | Shows UUID-linked Classic personal best, rank, population, and top percentage. |
 | `/walk stats combo` | `infinityparkour.statscmd` | Shows the longest within-target jump streak and category rank. |
@@ -183,7 +191,7 @@ The primary command is `/walktheplank`. `/walk`, `/infinityparkour`, and `/infp`
 | `/walk top flawless` | `infinityparkour.topcmd` | Shows the separate Flawless top ten. |
 | `/walk settings` | `infinityparkour.preferences` | Shows personal particle, sound, and title preferences. |
 | `/walk settings particles <full\|reduced\|off>` | `infinityparkour.preferences` | Persists WalkThePlank-owned particle density for this UUID. |
-| `/walk settings sounds <on\|off>` | `infinityparkour.preferences` | Enables or disables milestone sounds for this UUID. |
+| `/walk settings sounds <on\|off>` | `infinityparkour.preferences` | Enables or disables all WalkThePlank sound cues for this UUID. |
 | `/walk settings titles <on\|off>` | `infinityparkour.preferences` | Enables or disables milestone titles for this UUID; action-bar feedback remains concise. |
 | `/walk info` | `infinityparkour.info` | Shows release, artifact, target platform, score count, arenas, and docs URL. |
 | `/walk help` | `infinityparkour.help` | Shows only commands the sender can use. |
@@ -320,11 +328,11 @@ Before writing, the exporter rechecks the row limit, strict newest-first orderin
 
 Console may also use `/walk <online-player>` as an exact-name, permission-checked menu-open convenience.
 
-FIFO reservation is optional and default-off. Ordinary players do not receive
-`infinityparkour.queue.join`: if the plank is occupied, the GUI and `/walk play` tell them
-to wait nearby and try again when the runner finishes. Grant the leaf explicitly only to
-groups that should reserve the next free arena. Queue status and leave remain available
-under the normal play permission so a revoked player can inspect or leave stale state safely.
+The bundled configuration enables the FIFO queue. Reservation requires an explicit
+`infinityparkour.queue.join` grant for a player with `infinityparkour.play`. Without the
+reservation grant, the GUI and `/walk play` tell the player to wait and try again when an
+arena is occupied. Queue status and leave stay available under the play permission after
+the reservation grant is revoked.
 
 Examples:
 
@@ -353,7 +361,7 @@ Examples:
 /walk admin run list unknown 20
 /walk admin run inspect 00000000-0000-0000-0000-000000000000
 /walk admin run player 00000000-0000-0000-0000-000000000000 20
-/walk admin run release "v2.9.1 build 032 / 1MB-WalkThePlank-v2.9.1-032-j25-26.3.jar" 20
+/walk admin run release "v2.9.1 build 033 / 1MB-WalkThePlank-v2.9.1-033-j25-26.3.jar" 20
 /walk admin run started "2026-08-01T00:00:00Z" "2026-08-08T00:00:00Z" 100
 /walk admin run export started "2026-08-01T00:00:00Z" "2026-08-08T00:00:00Z" 100
 /walk admin test fast-forward 110
@@ -419,7 +427,7 @@ The built-in expansion identifier remains `infinityparkour`. No eCloud expansion
 | `%infinityparkour_flawless_score%` | Saved Flawless personal best, or `0`. |
 | `%infinityparkour_flawless_rank%` | Saved Flawless competition rank, or `0`. |
 | `%infinityparkour_particles%` | Personal particle mode: `full`, `reduced`, or `off`. |
-| `%infinityparkour_sounds%` | Personal milestone sound preference. |
+| `%infinityparkour_sounds%` | `true` when the player enables WalkThePlank sound cues. |
 | `%infinityparkour_titles%` | Personal milestone title preference. |
 | `%infinityparkour_current_arena%` | Active arena ID, or an empty string. |
 | `%infinityparkour_elapsed_seconds%` | Active run elapsed seconds, or `0`. |
@@ -473,28 +481,28 @@ The bundled [config.yml](src/main/resources/config.yml) is the authoritative def
 
 | Section/key | Purpose |
 | --- | --- |
-| `configVersion` | Must be `2` when explicitly declared. Version 2 enables strict unknown-key rejection. |
+| `configVersion` | Bundled as `2` and must be `2` when explicitly declared. Version 2 enables strict unknown-key rejection. |
 | `event.enabled` | Global participation switch. Defaults to `false`; when false, the plugin remains loaded but refuses new runs and queue reservations and publishes zero available arenas. Set true and reload to open an event. |
 | `startPositions` | Independent arena definitions with safe IDs, start locations, and optional exits. Starts, safety volumes, world bounds, headroom, and overlaps are validated. Custom exits additionally require collidable non-hazardous support, two passable non-liquid blocks, and placement outside every protected arena volume. |
 | `parkourBlocks` | Non-empty safe platform palette used by `theme.active: custom`. Air, gravity, flammable, unstable, dangerous, non-item, unsuitable, and known stateful/workstation block families are rejected. The live `JACK_O_LANTERN` and legacy `STONE` choices remain eligible. |
-| `theme.active` | `custom` uses the top-level palette, particle, and sound profile. Any other value selects an exact lowercase entry from `theme-presets`. |
+| `theme.active` | Defaults to `custom`, which uses the top-level palette, particle, and sound profile. Any other value selects an exact lowercase entry from `theme-presets`. |
 | `sounds.*` | Backward-compatible `custom` sound profile containing `start`, `landing`, `milestone`, `combo`, `finish`, and `failure`. |
 | `theme-presets.*` | Up to 32 lowercase named presets. Each has 1–16 safe `parkourBlocks`, a validated untyped particle, and may define a complete six-cue sound profile. A historical/operator preset without `sounds` inherits the validated top-level profile. The exact bundled roster is `default`, `valentine`, `easter`, `summer`, `halloween`, `thanksgiving`, `christmas`, and `anniversary`. |
-| `*.sounds.<cue>` | `enabled`, `provider: default|cmi`, a nonblank `sound`, `volume` from 0.0–1.0, and `pitch` from 0.5–2.0. `default` resolves a Paper sound registry key; `cmi` accepts only a bounded token and requires enabled CMI at playback. |
+| `*.sounds.<cue>` | `enabled`, `provider` (`default` or `cmi`), a nonblank `sound`, `volume` from 0.0–1.0, and `pitch` from 0.5–2.0. `default` resolves a Paper sound registry key. `cmi` accepts a bounded token and requires enabled CMI at playback. |
 | `gameplay.fallDistance` | Run-ending drop, from 6 through 64 blocks. |
 | `gameplay.horizontalRadius` | Generation radius, from 3 through 64 blocks. |
 | `gameplay.maximumRunSeconds` | Absolute run limit, 30–86,400 seconds. |
 | `gameplay.idleTimeoutSeconds` | No-progress limit, at least 15 and no greater than the run maximum. |
 | `gameplay.onlyReplaceAir` | Prevents generated target blocks from replacing occupied world blocks. The start block is always snapshotted/restored. |
-| `queue.*` | Enablement, 0–600 second join cooldown, 5–300 second readiness, and 2–60 second reminder interval. |
+| `queue.*` | Enabled by default. The bundled join cooldown is 5 seconds (range 0–600), the readiness window is 20 seconds (5–300), and the reminder interval is 5 seconds (2–60). |
 | `permissions.queueJoin` | Remappable default `infinityparkour.queue.join` leaf for FIFO join/readiness. The static default is false and the standard player parent does not grant it. |
 | `arenaSelection.*` | Selection policy and required configured ID for `PINNED`. A busy pinned arena safely falls back to least-recently-used. |
 | `particle.*` | Optional modern Paper particle and count. |
 | `milestones.*` | Enabled flag, unique scores, untyped particle, particle count, and 0–60 second feedback cooldown. An explicitly configured historical `milestones.sound` is retained as the custom profile's milestone fallback when no explicit top-level milestone cue exists. |
 | `categories.combo.*` | Separate-category enablement and a 1–60 second maximum gap. Classic is never modified. |
 | `antiCheat.*` | Conservative projectile/riptide/exploit-teleport blocking, 0–2000 ms minimum jump interval, and 0–600 second per-kind audit cooldown. Violations never auto-ban. |
-| `runFinishCommands` | Master switch for trusted console reward commands. |
-| `rewards.onlyOnPersonalBest` | Makes otherwise matching rewards ineligible unless the all-time best improved. |
+| `runFinishCommands` | Master switch for trusted console reward commands. Defaults to `false`. |
+| `rewards.onlyOnPersonalBest` | When enabled, requires an improved all-time personal best for reward eligibility. Defaults to `false`. |
 | `rewards.allowedCommandRoots` | Effective list of 1–32 exact trusted roots; an omitted key inherits the bundled defaults. Entries are trimmed/lowercased, must match `[a-z0-9][a-z0-9:_-]{0,127}`, and must be unique after normalization. Bundled defaults are `say`, `cmi`, `uf`, and `welcomes`; remove unused providers. A configured command outside the list is always a validation error, even while rewards are disabled, and runtime preparation checks the list again before lookup/dispatch. |
 | `finishCommands` | Score-range command tiers using `{{playerName}}`, `{{playerUuid}}`, and `{{score}}`. Across overlapping tiers, any one score may match at most 100 non-empty commands. |
 | `permissions.*` | Runtime leaf-node remapping with player/admin privilege separation. |
@@ -533,18 +541,15 @@ The bundled choices are:
 
 Particles and sounds are sent only to the runner. The player's existing `/walk settings particles full|reduced|off` and `/walk settings sounds on|off` preferences remain authoritative, so a theme cannot override accessibility choices. Exactly one landing-family sound is selected per jump: milestone first, otherwise combo on a multiple-of-five streak, otherwise landing. `finish` means an explicit `/walk leave`; falling, timing out, movement disqualification, or a course error uses `failure`. Administrative cleanup, reload, shutdown, quit, death, and external teleport cleanup stay quiet. `custom` remains backward compatible with historical files and uses the top-level `parkourBlocks`, `particle`, and `sounds` sections.
 
-Example CMI cue (CMI is optional and direct Paper sounds remain the bundled default):
+To use CMI for the summer start cue, edit the existing `theme-presets.summer.sounds.start` mapping and retain the other cue and preset entries. Direct Paper sounds remain the bundled default.
 
 ```yaml
-theme-presets:
-  summer:
-    sounds:
-      start:
-        enabled: true
-        provider: cmi
-        sound: ENTITY_PLAYER_LEVELUP
-        volume: 0.8
-        pitch: 1.0
+start:
+  enabled: true
+  provider: cmi
+  sound: ENTITY_PLAYER_LEVELUP
+  volume: 0.8
+  pitch: 1.0
 ```
 
 There is deliberately no event scheduler. Operators choose the theme, then use `/walk admin event enable` to atomically persist, validate, reload, and open participation. `/walk admin event disable` safely drains and closes it. Editing `event.enabled` followed by `/walk admin reload` remains supported.
@@ -599,7 +604,7 @@ The backup is made with SQLite `VACUUM INTO` and must pass `PRAGMA quick_check` 
 
 The schema migration runs transactionally and validates required columns, indexes, constraints, and foreign keys. UUIDs—not usernames—own every player record. The last-known name is bounded display metadata: ordinary Java names must match `[A-Za-z0-9_]{3,16}`, while Floodgate compatibility adds only the form `\\.[A-Za-z0-9_]{1,16}`. Formatting codes, Unicode, whitespace, control characters, multiple/suffix dots, operators, and other punctuation remain rejected. Scores must be non-negative and no larger than Java's integer maximum; the fresh schema records matching constraints. Schema v4 rebuilds the three username-constrained score tables transactionally and verifies their exact copied row counts. A database with a newer unsupported schema, malformed nonblank UUID, duplicate nonblank UUID, incompatible table/index definition, unsafe path, or failed backup disables the plugin safely.
 
-Build 008's historical disposable-copy schema-v3 rehearsal preserved all **100** rows and all **100** UUIDs, score sum **4256**, maximum score **149**, the unchanged Classic top ten, and a valid `PRAGMA quick_check`; its automatic backup passed retention verification and `_resources` remained unchanged. Build 027 advanced to schema v4 for bounded dot-prefixed Floodgate name metadata. Builds 028–032 do not change that schema, but repeat the same invariants plus a Bedrock identity/score write against the build-032 frozen candidate rather than treating older evidence as approval.
+Build 008's historical disposable-copy schema-v3 rehearsal preserved all **100** rows and all **100** UUIDs, score sum **4256**, maximum score **149**, the unchanged Classic top ten, and a valid `PRAGMA quick_check`; its automatic backup passed retention verification and `_resources` remained unchanged. Build 027 advanced to schema v4 for bounded dot-prefixed Floodgate name metadata. Builds 028–033 preserve that schema. Repeat the same invariants plus a Bedrock identity/score write against the build-033 frozen candidate.
 
 Migration never guesses identity from a username. Blank UUID text is normalized to unresolved `NULL`; malformed or duplicate nonblank UUIDs fail. Unresolved rows can remain visible in rankings, but player-specific lookup cannot claim them and UUID-only export refuses the entire affected snapshot. No CMI database or online API is queried automatically.
 
@@ -739,7 +744,7 @@ Set the lower maximum appropriate for the planned reproduction, run `/walk admin
 
 The command never accepts another player target, cannot be invoked from console, and cannot be started after the first scored landing. Its asynchronous preparation intentionally performs only the synthetic platform transitions needed to reach the target, internally moving the tester between them while retaining the normal jump-planning, lease, durability, restoration, and placement pipeline. After the ready message, every additional point again requires a genuine landing and normal movement-integrity validation. The normal run-start event has already fired before a score-zero run is converted into a test, but no public jump or run-completion event is emitted after conversion. A test run remains non-scoring even if testing is disabled or permissions are revoked before it ends.
 
-The historical build-028 suite contained **301 tests across 75 test classes** and finished with zero failures, errors, or skips. It included exact `.Fedecito2579` persistence coverage, a populated schema-v3-to-v4 migration regression, and Java 25/exact-versus-newer-runtime diagnostic coverage in addition to build 026's event-editor, command lifecycle/generation, and earlier gameplay/durability coverage. Its uncommitted development artifact also passed the Java 25.0.4/Java 26.0.2 Paper 84 full-stack smoke. The historical build-029 source suite contained **312 tests** and passed with zero failures, errors, or skips, including the administrative fast-forward policy, non-scoring outcome, configuration, permission, and command-architecture checks. The historical build-030 source suite contained **322 tests across 80 test classes** and passed with zero failures, errors, or skips under refreshed strict dependency verification, adding retained-run release/time argument, bundle validation/privacy/atomicity, permission, configuration-fingerprint, required-audit, and command-architecture coverage. For the current build-032 source, compile with installed Oracle JDK 25, run the complete test suite and controlled Paper scenarios on installed Oracle JDK 27, repeat the production-JAR smoke on that test runtime, and record the final evidence in the candidate tag and operator archive. Then perform both the retained-run role/export rehearsal and real-player 110→111→112 reproduction below. Earlier real-player testing approved sequential scoring, cleanup, the previous main GUI, and summer appearance; exact clean-artifact preservation, Bedrock-player, event-command, paged/status GUI, and eight-theme sound review still require acceptance.
+The historical build-028 suite contained **301 tests across 75 test classes** and finished with zero failures, errors, or skips. It included exact `.Fedecito2579` persistence coverage, a populated schema-v3-to-v4 migration regression, and Java 25/exact-versus-newer-runtime diagnostic coverage in addition to build 026's event-editor, command lifecycle/generation, and earlier gameplay/durability coverage. Its uncommitted development artifact also passed the Java 25.0.4/Java 26.0.2 Paper 84 full-stack smoke. The historical build-029 source suite contained **312 tests** and passed with zero failures, errors, or skips, including the administrative fast-forward policy, non-scoring outcome, configuration, permission, and command-architecture checks. The historical build-030 source suite contained **322 tests across 80 test classes** and passed with zero failures, errors, or skips under refreshed strict dependency verification, adding retained-run release/time argument, bundle validation/privacy/atomicity, permission, configuration-fingerprint, required-audit, and command-architecture coverage. For the current build-033 source, compile with installed Oracle JDK 25, run the complete test suite and controlled Paper scenarios on installed Oracle JDK 27, repeat the production-JAR smoke on that test runtime, and record the final evidence in the candidate tag and operator archive. Then perform both the retained-run role/export rehearsal and real-player 110→111→112 reproduction below. Earlier real-player testing approved sequential scoring, cleanup, the previous main GUI, and summer appearance; exact clean-artifact preservation, Bedrock-player, event-command, paged/status GUI, and eight-theme sound review still require acceptance.
 
 Build 020 carries forward build 008's isolated destructive-test system. It never instruments the deployable JAR in place. Java 25's Class-File API transforms a separate copy and injects the test bridge only at the reviewed boundaries; a second, independently packaged Paper plugin drives scenarios and emits deterministic `WTP-SCENARIO PASS`, `FAIL`, `INFO`, and `PENDING` records. Build the artifacts and prove both negative and positive controls with:
 
@@ -750,8 +755,8 @@ Build 020 carries forward build 008's isolated destructive-test system. It never
 The test-only outputs are deliberately outside `build/libs/`:
 
 ```text
-build/scenario-artifacts/TEST-ONLY-1MB-WalkThePlank-ScenarioHarness-v2.9.1-032.jar
-build/scenario-artifacts/TEST-ONLY-1MB-WalkThePlank-v2.9.1-032-Failpoints.jar
+build/scenario-artifacts/TEST-ONLY-1MB-WalkThePlank-ScenarioHarness-v2.9.1-033.jar
+build/scenario-artifacts/TEST-ONLY-1MB-WalkThePlank-v2.9.1-033-Failpoints.jar
 ```
 
 `verifyReleaseJar` byte-scans the production JAR for scenario packages, commands, manifest/agent markers, canaries, every scenario-property prefix, and all 24 failpoint names. `verifyProductionScenarioIsolation` repeats that negative proof and requires the harness and instrumented copy to trigger positive controls, preventing a broken scan from reporting a false pass. It also builds a second instrumented copy and requires byte-for-byte identity. The runner refuses symlinked destructive roots and writes a bounded per-run nonce marker. Both the property-armed failpoint controller and the scenario plugin require that marker, the exact generated root/working directory/layout/data paths, and the bridge loaded by the instrumented target's own classloader.
